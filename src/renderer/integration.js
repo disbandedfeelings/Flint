@@ -259,6 +259,7 @@
         case 'savenote': if (!notesState.current) break; await api.writeNote(notesState.current, notesState.draft); notesState.preview = false; notesState.dirty = false; await loadNotes(); await openNote(notesState.current).catch(() => { }); toast('Note saved','ok'); break;
         case 'renamenote': { if (!notesState.current) break; const name = prompt('Rename note to', notesState.current); if (!name || name === notesState.current) return; if (!/\.md$/i.test(name)) name += '.md'; await api.renameNote(notesState.current, name); notesState.current = name; await loadNotes(); toast('Note renamed','ok'); break; }
         case 'afilter': state.af = b.dataset.v; R('history'); break;
+        case 'copyblock': { const pre = b.closest('pre'); if (pre) { const c = pre.cloneNode(true); c.querySelector('.cpb')?.remove(); try { await navigator.clipboard.writeText(c.innerText); toast('Copied', 'ok'); } catch { toast('Copy failed', 'bad'); } } break; }
         case 'approve': case 'deny': {
           const rid = b.dataset.run;
           for (const mm of S.msgs) if (mm.approval && String(mm.approval.runId) === String(rid)) mm.approval = null;
