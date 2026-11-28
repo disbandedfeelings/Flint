@@ -10,6 +10,7 @@ import { categorizeFile } from './organize';
 import { prepareCodeFile } from './code-runner';
 import { appendJournalEntry, latestJournalEntry, readJournal, removeJournalEntry } from './journal';
 import { readJsonFile, writeJsonAtomic } from './json-store';
+import { appendLogLine, groqEventLine, readLastGroqState as readLastGroqSnapshot, type GroqStateSnapshot } from './groq-log';
 
 export const MAX_OUTPUT = 64 * 1024;
 export const TOOL_TIMEOUT = 30_000;
@@ -127,7 +128,7 @@ export class SecurityRuntime {
   private storePath = path.join(app.getPath('userData'), 'flint.json');
   private logPath = path.join(app.getPath('userData'), 'groq.log');
   private persistQueue: Promise<void> = Promise.resolve();
-  private lastGroq: { state: GroqConnectionState; message: string; at: string; status: number | null; count: number } | null = null;
+  private lastGroq: GroqStateSnapshot | null = null;
   constructor(private win: () => BrowserWindow | null) { }
   get permission() { return { mode: this.mode, fullTrust: this.fullTrust }; }
   async init() {
@@ -150,22 +151,9 @@ export class SecurityRuntime {
   async auditList(query = '') { let text = ''; try { text = await fs.readFile(this.auditPath, 'utf8') } catch { } return text.split(/\r?\n/).filter(Boolean).map(x => { try { return JSON.parse(x) } catch { return null } }).filter(Boolean).filter(x => !query || JSON.stringify(x).toLowerCase().includes(query.toLowerCase())).slice(-500).reverse(); }
   async setMode(mode: PermissionMode) { if (!['ask-every-time', 'ask-risky', 'full-trust'].includes(mode)) throw new Error('Invalid permission mode'); if (mode === 'full-trust' && !this.fullTrust) throw new Error('Confirm full trust first'); this.mode = mode; if (mode !== 'full-trust') this.fullTrust = false; await this.persist({ permissionMode: mode, fullTrust: this.fullTrust }); return this.permission; }
   async confirmFullTrust() { const w = this.win(); if (!w) return false; const r = await dialog.showMessageBox(w, { type: 'warning', buttons: ['Enable Full trust', 'Cancel'], defaultId: 1, cancelId: 1, title: 'Enable Full trust?', message: 'Full trust lets Flint run commands and modify or delete files without asking each time.', detail: 'This can damage your files or system. Safety rails still apply: process timeouts, output limits, kill switch, recycle-bin deletes, audit logging, and no administrator elevation.' }); this.fullTrust = r.response === 0; if (this.fullTrust) { this.mode = 'full-trust'; await this.persist({ fullTrust: true, permissionMode: this.mode }) } return this.fullTrust; }
-  private async log(message: string) { try { await fs.mkdir(path.dirname(this.logPath), { recursive: true }); await fs.appendFile(this.logPath, `[${now()}] ${message}\n`, 'utf8'); } catch { } }
-  private async logGroq(event: string, data: Record<string, unknown>) { await this.log(JSON.stringify({ event, ...data })); }
-  private async readLastGroqState() {
-    try {
-      const text = await fs.readFile(this.logPath, 'utf8');
-      const lines = text.split(/\r?\n/).filter(Boolean).slice(-50);
-      for (let i = lines.length - 1; i >= 0; i--) {
-        const raw = lines[i].replace(/^\[[^\]]+\]\s*/, '');
-        try {
-          const d = JSON.parse(raw);
-          if (d.state && d.event === 'models') return { state: d.state, message: String(d.message || ''), at: String(d.at || lines[i].match(/^\[([^\]]+)\]/)?.[1] || ''), status: typeof d.status === 'number' ? d.status : null, count: Number(d.count) || 0 };
-        } catch { }
-      }
-    } catch { }
-    return null;
-  }
+  private async log(message: string) { await appendLogLine(this.logPath, message); }
+  private async logGroq(event: string, data: Record<string, unknown>) { await this.log(groqEventLine(event, data)); }
+  private async readLastGroqState() { return readLastGroqSnapshot(this.logPath); }
   async setKey(rawKey: string) {
     const key = validateGroqKey(rawKey);
     if (!app.isReady() || !process.versions.electron) throw new Error('Secure storage unavailable.');
