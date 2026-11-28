@@ -186,7 +186,10 @@ svg.sk{filter:drop-shadow(0 0 6px rgba(255,184,92,.55))}
 #cb .ko{margin-right:var(--s2)}#in{font-size:var(--fs-lg)}#cb [type=submit]{width:40px;height:40px;border-radius:50%}
 #toast{border-radius:var(--r-pill);bottom:calc(100% + 12px)}
 /* soft geometry */
-.ib{border-radius:50%;transition:transform .45s var(--spr),background .25s,color .25s}.ib:hover{transform:scale(1.1)}
+.ib{border-radius:50%;transition:transform .45s var(--spr),background .25s,color .25s}
+.ib:hover{transform:scale(1.1)}
+.ib:active{transform:scale(.92)}
+.ib:disabled{opacity:.4;cursor:default;transform:none}
 .btn,.sb{border-radius:var(--r-pill)}.btn{padding:var(--s2) var(--s4)}.sb{height:46px;padding:0 var(--s5)}
 .pn{border-radius:var(--r-xl);padding:var(--s6)}.pn h3{font-size:var(--fs-xs);letter-spacing:.09em;text-transform:uppercase;color:var(--faint);margin-bottom:var(--s3)}
 pre{border-radius:var(--r-md)}.tool{border-radius:var(--r-lg)}kbd{border-radius:var(--r-xs)}#tip{border-radius:var(--r-sm)}
