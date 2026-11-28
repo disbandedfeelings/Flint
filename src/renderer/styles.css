@@ -361,3 +361,6 @@ pre:hover .cpb,.cpb:focus-visible{opacity:1}
 
 /* automation editor row alignment */
 .autoedit .fl{align-items:center}
+
+/* process list header */
+.prochead{display:flex;gap:var(--s3);padding:var(--s2) 0 var(--s2);border-bottom:1px solid var(--ln);font-size:var(--fs-xs);letter-spacing:.08em;text-transform:uppercase;color:var(--faint)}
