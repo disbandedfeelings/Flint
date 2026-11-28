@@ -4,6 +4,19 @@ import fs from 'node:fs/promises';
 import { shell } from 'electron';
 import type { NoteContent, NoteMeta } from '../shared/types';
 
+export interface NoteSearchHit { name: string; snippet: string }
+
+/** Extract [[wikilink]] targets from markdown content. */
+export function extractLinks(content: string): string[] {
+  const out = new Set<string>();
+  const re = /\[\[\s*([^\]\n|]+?)\s*(?:\|[^\]]*)?\]\]/g;
+  for (const m of content.matchAll(re)) {
+    const target = m[1].trim();
+    if (target) out.add(target);
+  }
+  return [...out].slice(0, 200);
+}
+
 export const NOTES_ROOT = path.join(os.homedir(), 'Flint', 'notes');
 const MAX_NOTE_BYTES = 2 * 1024 * 1024;
 
@@ -87,6 +100,43 @@ export class NotesStore {
   async remove(name: string): Promise<void> {
     const p = this.resolve(name);
     await shell.trashItem(p);
+  }
+
+  /** Case-insensitive substring search over note names and content. */
+  async search(query: unknown): Promise<NoteSearchHit[]> {
+    if (typeof query !== 'string' || !query.trim()) throw new Error('Search query is required');
+    const needle = query.trim().toLowerCase();
+    if (needle.length > 200) throw new Error('Search query is too long');
+    const hits: NoteSearchHit[] = [];
+    for (const meta of await this.list()) {
+      if (hits.length >= 100) break;
+      if (meta.name.toLowerCase().includes(needle)) {
+        hits.push({ name: meta.name, snippet: '' });
+        continue;
+      }
+      try {
+        const note = await this.read(meta.name);
+        const idx = note.content.toLowerCase().indexOf(needle);
+        if (idx < 0) continue;
+        const start = Math.max(0, idx - 60);
+        hits.push({ name: meta.name, snippet: note.content.slice(start, idx + needle.length + 60).replace(/\s+/g, ' ').trim() });
+      } catch { }
+    }
+    return hits;
+  }
+
+  /** Names of notes whose content links to `target` via [[target]]. */
+  async backlinks(target: string): Promise<string[]> {
+    const wanted = target.trim().replace(/\.md$/i, '').toLowerCase();
+    if (!wanted) return [];
+    const out: string[] = [];
+    for (const meta of await this.list()) {
+      try {
+        const note = await this.read(meta.name);
+        if (extractLinks(note.content).some(l => l.toLowerCase() === wanted || l.toLowerCase() === wanted + '.md')) out.push(meta.name);
+      } catch { }
+    }
+    return out;
   }
 
   async rename(from: string, to: unknown): Promise<void> {
