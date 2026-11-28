@@ -315,3 +315,7 @@ body[data-s=executing] #cb{border-color:rgba(255,184,92,.5)}
 
 /* native checkboxes */
 input[type=checkbox]{accent-color:var(--am);width:16px;height:16px;cursor:pointer}
+
+/* stat bars under monitor cards */
+.bar{height:4px;border-radius:var(--r-pill);background:rgba(255,255,255,.08);margin-top:var(--s3);overflow:hidden}
+.bar i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,var(--am-deep),#ffcf8d);transition:width .6s var(--eas)}
