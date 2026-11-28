@@ -185,7 +185,7 @@ svg.sk{filter:drop-shadow(0 0 6px rgba(255,184,92,.55))}
 #cmd{position:fixed;z-index:40;left:50%;bottom:max(20px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(580px,calc(100vw - 24px));transition:width .6s var(--spr)}
 #cmd.open,#cmd.live{width:min(740px,calc(100vw - 24px))}
 .isl{border-radius:var(--r-xl);overflow:hidden;transition:box-shadow .5s}
-#cmd.open .isl,#cmd.live .isl{box-shadow:0 40px 90px -30px #000,0 0 0 1px rgba(255,184,92,.22),0 0 80px -24px rgba(255,150,60,.5),inset 0 1px 0 var(--hl)}
+#cmd.open .isl,#cmd.live .isl{box-shadow:0 48px 110px -34px #000,0 0 0 1px rgba(255,184,92,.25),0 0 90px -26px rgba(255,150,60,.55),inset 0 1px 0 var(--hl)}
 .cx{display:grid;grid-template-rows:0fr;max-height:min(54vh,430px);transition:grid-template-rows .6s var(--spr)}
 #cmd.open .cx,#cmd.live .cx{grid-template-rows:1fr}
 .cxi{min-height:0;overflow:hidden;padding:0 var(--s6);opacity:0;transition:opacity .35s,padding .6s var(--spr)}
