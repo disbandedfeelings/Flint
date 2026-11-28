@@ -1,6 +1,7 @@
 import os from 'node:os';
 import path from 'node:path';
 import fs from 'node:fs/promises';
+import fssync from 'node:fs';
 import { shell } from 'electron';
 import type { NoteContent, NoteMeta } from '../shared/types';
 
@@ -137,6 +138,24 @@ export class NotesStore {
       } catch { }
     }
     return out;
+  }
+
+  /**
+   * Watch the vault for external edits (other editors, git pulls, sync tools).
+   * Returns a watcher whose changes are debounced into `onChange` callbacks.
+   * Returns null when the platform cannot watch recursively.
+   */
+  watch(onChange: () => void): fssync.FSWatcher | null {
+    try {
+      fssync.mkdirSync(this.root, { recursive: true });
+      let timer: NodeJS.Timeout | null = null;
+      const watcher = fssync.watch(this.root, { recursive: true }, () => {
+        if (timer) clearTimeout(timer);
+        timer = setTimeout(onChange, 300);
+      });
+      watcher.on('error', () => { try { watcher.close(); } catch { } });
+      return watcher;
+    } catch { return null; }
   }
 
   async rename(from: string, to: unknown): Promise<void> {

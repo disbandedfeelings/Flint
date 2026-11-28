@@ -62,6 +62,7 @@ if (!gotLock) {
       quit: () => { quitRequested = true; scheduler?.stop(); void agent?.stop().finally(() => app.quit()); }
     }, icon);
     registerKillHotkey(() => { void agent?.stop(); }, () => win?.webContents.send('kill-hotkey'));
+    notes.watch(() => { if (win && !win.isDestroyed()) win.webContents.send('notes:changed'); });
 
     app.on('before-quit', event => {
       if (quitRequested) return;

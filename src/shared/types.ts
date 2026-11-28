@@ -91,4 +91,5 @@ export interface FlintAPI {
   renameNote(from: string, to: string): Promise<void>;
   searchNotes(query: string): Promise<NoteSearchHit[]>;
   noteBacklinks(name: string): Promise<string[]>;
+  onNotesChanged(callback: () => void): () => void;
 }
