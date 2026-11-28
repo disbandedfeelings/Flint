@@ -121,7 +121,7 @@ body{padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px);back
 .nv.on svg{color:var(--am);filter:drop-shadow(0 0 6px rgba(255,184,92,.75))}
 .nv.on:before{left:-10px;top:9px;bottom:9px;box-shadow:0 0 12px 1px var(--am)}
 .v{padding:var(--s10) var(--s10)}
-h2{font-weight:300;font-size:var(--fs-2xl);letter-spacing:-.04em;line-height:1.1}
+h2{font-weight:400;font-size:var(--fs-3xl);letter-spacing:-.035em;line-height:1.08}
 .sub{margin:var(--s2) 0 var(--s6)}.sim{background:rgba(255,184,92,.07)}
 .pn{position:relative;background:linear-gradient(160deg,rgba(255,244,225,.075),rgba(255,244,225,.012) 42%,rgba(8,8,10,.6));border:0;border-radius:var(--r-md);padding:var(--s5);box-shadow:var(--shd),inset 0 1px 0 rgba(255,236,205,.07);backdrop-filter:blur(24px) saturate(1.35)}
 .pn:before{content:"";position:absolute;inset:0;padding:1px;border-radius:inherit;background:linear-gradient(160deg,rgba(255,225,180,.5),rgba(255,225,180,.05) 38%,rgba(255,184,92,.18));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;pointer-events:none}
