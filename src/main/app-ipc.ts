@@ -45,4 +45,5 @@ export function registerAppIpc(registry: ChannelRegistry, deps: AppIpcDeps): voi
   registry.handle('notes:rename', async (event, from, to) => { trusted(event); return notes.rename(String(from), String(to)) });
   registry.handle('notes:search', async (event, query) => { trusted(event); return notes.search(String(query)) });
   registry.handle('notes:backlinks', async (event, name) => { trusted(event); return notes.backlinks(String(name)) });
+  registry.handle('notes:today', async (event) => { trusted(event); return notes.today() });
 }

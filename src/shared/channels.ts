@@ -46,7 +46,8 @@ export const INVOKE_CHANNELS = [
   'notes:delete',
   'notes:rename',
   'notes:search',
-  'notes:backlinks'
+  'notes:backlinks',
+  'notes:today'
 ] as const;
 
 export type InvokeChannel = typeof INVOKE_CHANNELS[number];
