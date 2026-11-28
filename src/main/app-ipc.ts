@@ -4,7 +4,9 @@ import type { SecurityRuntime } from './security';
 import type { LocalData } from './data';
 import type { Agent } from './agent';
 import type { Scheduler } from './scheduler';
+import { shell } from 'electron';
 import type { NotesStore } from './notes';
+import { NOTES_ROOT } from './notes';
 
 export interface AppIpcDeps {
   runtime: SecurityRuntime;
@@ -46,4 +48,5 @@ export function registerAppIpc(registry: ChannelRegistry, deps: AppIpcDeps): voi
   registry.handle('notes:search', async (event, query) => { trusted(event); return notes.search(String(query)) });
   registry.handle('notes:backlinks', async (event, name) => { trusted(event); return notes.backlinks(String(name)) });
   registry.handle('notes:today', async (event) => { trusted(event); return notes.today() });
+  registry.handle('notes:reveal', async (event) => { trusted(event); await notes.ensure(); return shell.openPath(NOTES_ROOT); });
 }

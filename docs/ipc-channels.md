@@ -36,3 +36,4 @@ Every channel is registered exactly once at startup; see
 - `notes:search`
 - `notes:backlinks`
 - `notes:today`
+- `notes:reveal`

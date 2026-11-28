@@ -92,5 +92,6 @@ export interface FlintAPI {
   searchNotes(query: string): Promise<NoteSearchHit[]>;
   noteBacklinks(name: string): Promise<string[]>;
   openTodayNote(): Promise<NoteContent>;
+  revealNotesVault(): Promise<string>;
   onNotesChanged(callback: () => void): () => void;
 }
