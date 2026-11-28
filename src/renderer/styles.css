@@ -42,9 +42,6 @@ svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.5;stroke
 .v{position:absolute;inset:0;padding:var(--s6) var(--s8);overflow:auto;opacity:0;visibility:hidden;transform:translateY(10px);transition:opacity .35s,transform .35s,visibility .35s;pointer-events:none}
 .v.on{opacity:1;visibility:visible;transform:none;pointer-events:auto}
 #v-overview{padding:0;overflow:hidden}#v-overview.on{pointer-events:none}#v-overview .pe{pointer-events:auto}
-.hi{position:absolute;left:34px;bottom:30px;max-width:min(520px,62%)}
-.hi h1{font-weight:300;font-size:var(--fs-display);letter-spacing:-.03em;line-height:1.02}
-.hi h1 b{display:block;font-weight:700}
 .hi p{margin-top:var(--s3);color:var(--dim)}.hi p#say{color:var(--ink);margin-top:var(--s4)}
 .tip{position:absolute;right:30px;top:20px;font-size:var(--fs-sm);color:var(--dim)}
 h2{font-weight:500;font-size:var(--fs-xl);letter-spacing:-.02em}
@@ -154,8 +151,6 @@ svg.sk{filter:drop-shadow(0 0 6px rgba(255,184,92,.55))}
 #grain{opacity:.17;mix-blend-mode:overlay;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
 #tip{position:absolute;z-index:2;pointer-events:none;background:rgba(10,10,12,.86);backdrop-filter:blur(12px);border:1px solid var(--ln);padding:var(--s2) var(--s3);border-radius:var(--r-xs);font-size:var(--fs-sm);opacity:0;transition:opacity .15s;white-space:nowrap}
 #tip i{display:block;font-style:normal;color:var(--am);font-size:var(--fs-xs);margin-top:1px}
-.hi{z-index:1}.hi:before{content:"";position:absolute;inset:-70px -90px -50px -70px;z-index:-1;background:radial-gradient(closest-side,rgba(3,3,4,.72),transparent)}
-.hi h1{font-size:var(--fs-display)}
 #cl{position:absolute;left:30px;top:20px;display:flex;gap:var(--s2);flex-wrap:wrap;max-width:min(64%,680px)}
 #cl .chip{display:flex;align-items:center;gap:var(--s2);background:rgba(10,10,12,.55);backdrop-filter:blur(14px)}
 #cl .chip small{display:inline;font-size:var(--fs-xs);opacity:.6;margin-left:var(--s1);padding:0 var(--s1);border-radius:var(--r-pill);background:rgba(255,255,255,.06)}

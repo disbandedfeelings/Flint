@@ -55,7 +55,7 @@ async function gtest(){if(nativeFlint){try{gstat('Loading models…','');G.list=
   gstat('Connected. '+ids.length+' models available.','ok');mdl();if(S.view==='settings')R('settings')}
  catch(e){gstat(gerr(e),'bad')}finally{clearTimeout(to)}}
 const hm=()=>new Date().toTimeString().slice(0,5),hms=()=>new Date().toTimeString().slice(0,8);
-const S={state:'idle',view:'overview',busy:0,mic:0,att:0,q:'',cat:0,org:0,wi:0,say:'Idle. Ready for your instruction.',recent:['Discord','VS Code'],
+const S={state:'idle',view:'overview',busy:0,mic:0,att:0,q:'',cat:0,org:0,wi:0,recent:['Discord','VS Code'],
  apps:[['Chrome',1],['Discord',1],['Spotify',0],['VS Code',1],['Terminal',0],['File Manager',0]].map(([n,r])=>({n,r})),
  hist:[['21:02','Application','Application launch requested: Discord','Done'],['20:48','Files','File organization prepared: Downloads','Pending'],['20:31','System','System information retrieved','Done'],['19:57','Browser','Browser automation prepared','Pending'],['19:20','Development','Development environment initialized','Done']].map(([t,c,x,s])=>({t,c,x,s})),
  msgs:[],ex:['Understanding instruction','Identifying target application','Preparing operation','Executing action','Verifying result'].map(x=>({x,s:0}))};
@@ -63,7 +63,6 @@ const ST={idle:[1,.55,'Idle'],listening:[.7,.9,'Listening'],thinking:[3.2,1.15,'
 function setS(s){S.state=s;C.tsp=ST[s][0];C.tgl=ST[s][1];document.body.dataset.s=s;$('#sl').textContent=ST[s][2];isl(s);
 
  if(s==='completed'){C.flash=1;clearTimeout(S.tm);S.tm=setTimeout(()=>S.state==='completed'&&setS('idle'),1700)}}
-const say=t=>{S.say=t;const e=$('#say');if(e)e.textContent=t};
 function toast(t,k){const e=$('#toast');e.textContent=t;e.className='on'+(k?' '+k:'');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2200)}
 const rh=()=>S.view==='history'&&R('history');
 function hist(c,x,s){const e={t:hm(),c,x,s};S.hist.unshift(e);rh();return e}
@@ -285,17 +284,17 @@ async function ask(t){t=t.trim();if(!t)return;if(S.busy)return toast(BUSY);
  if(S.att){t+=` (attached: ${S.att})`;S.att=0;drawAtt()}
  $('#in').value='';add({c:'u',t});
  if(!G.key){add({c:'k',t:'Groq is not connected yet. Open Settings and add your API key to enable replies.',err:1});toast('Groq API key missing');return prev()}
- S.busy=1;const m=add({c:'k',th:1});setS('thinking');say('Thinking...');
+ S.busy=1;const m=add({c:'k',th:1});setS('thinking');
  const ctxm=S.msgs.filter(x=>x!==m&&!x.th&&!x.err&&!x.demo&&x.t).slice(-13,-1).map(x=>x.c==='u'?{role:'user',content:x.t}:{role:'assistant',content:JSON.stringify({reply:x.t,action:null})});
  const ac=new AbortController(),to=setTimeout(()=>ac.abort(),30000);
  try{
   const r=parse(await groq([{role:'system',content:SYS()},...ctxm,{role:'user',content:t}],ac.signal)),a=r.action;
   Object.assign(m,{th:0,t:r.reply,code:a&&a.code,steps:a?a.steps.map(x=>({x,s:0})):null});
-  say(r.reply);S.busy=0;
+  S.busy=0;
   if(a){arm(m,a.category,a.title);if(set.ask){m.conf=1;setS('idle');say(r.reply+' Waiting for your approval in the assistant.')}else m.run()}
   else setS('completed');
   drawM(m);prev()
- }catch(e){Object.assign(m,{th:0,t:gerr(e),err:1,steps:null,code:null});S.busy=0;setS('idle');say(m.t);drawM(m);prev()}
+ }catch(e){Object.assign(m,{th:0,t:gerr(e),err:1,steps:null,code:null});S.busy=0;setS('idle');drawM(m);prev()}
  finally{clearTimeout(to)}}
 
 
