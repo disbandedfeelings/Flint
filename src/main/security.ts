@@ -7,6 +7,7 @@ import type { AgentEvent, GroqConnectionState, GroqTestResult, KeyStatus, Permis
 import type { ChannelRegistry } from './ipc-registry';
 import { searchFiles } from './search';
 import { categorizeFile } from './organize';
+import { prepareCodeFile } from './code-runner';
 
 export const MAX_OUTPUT = 64 * 1024;
 export const TOOL_TIMEOUT = 30_000;
@@ -321,7 +322,9 @@ export class SecurityRuntime {
     const started = Date.now();
     const emitOutput = (text: string, stream: 'stdout' | 'stderr') => { if (!isInternalRun(runId)) this.emit({ type: 'tool-output', runId, id: stepId, tool: name, stream, text }); };
     if (name === 'run_command' || name === 'run_code') {
-      const command = name === 'run_command' ? str(a, 'command') : await this.prepareCode(a, workspace);
+      const prepared = name === 'run_code' ? await prepareCodeFile(a, workspace) : null;
+      if (prepared) this.lastWorkspace = prepared.dir;
+      const command = prepared ? prepared.command : str(a, 'command');
       const cwd = resolveToolPath(a.cwd || (name === 'run_code' ? this.lastWorkspace || workspace : workspace));
       if (name === 'run_code' && !isUnder(cwd, workspace)) throw new Error('run_code must run inside the Flint workspace');
       const timeout = clampTimeout(a.timeout, name === 'run_code' ? MAX_RUN_TIMEOUT : TOOL_TIMEOUT);
@@ -458,32 +461,6 @@ export class SecurityRuntime {
       return `Terminated PID ${pid}`;
     }
     throw new Error(`Tool ${name} is not implemented yet`);
-  }
-  private async prepareCode(a: Record<string, any>, root: string) {
-    const { execFile } = require('node:child_process') as typeof import('node:child_process');
-    const id = randomUUID(), dir = path.join(root, id);
-    this.lastWorkspace = dir;
-    await fs.mkdir(dir, { recursive: true });
-    const language = String(a.language || 'python').toLowerCase(), code = str(a, 'code');
-    const ext: Record<string, string> = { python: '.py', node: '.js', javascript: '.js', powershell: '.ps1', batch: '.bat' };
-    if (!ext[language]) throw new Error('Supported languages: Python, Node, PowerShell, batch');
-    const file = path.join(dir, 'main' + ext[language]);
-    await fs.writeFile(file, code, 'utf8');
-    const has = async (cmd: string) => new Promise<boolean>(resolve => { execFile('where.exe', [cmd], { timeout: 4000 }, (e: any) => resolve(!e)); });
-    if (language === 'python') {
-      if (await has('python')) return `python "${file}"`;
-      if (await has('py')) return `py -3 "${file}"`;
-      throw new Error('Python is not installed or not on PATH. Install Python and try again.');
-    }
-    if (language === 'node' || language === 'javascript') {
-      if (!(await has('node'))) throw new Error('Node.js is not installed or not on PATH.');
-      return `node "${file}"`;
-    }
-    if (language === 'powershell') {
-      const exe = await has('pwsh') ? 'pwsh' : 'powershell.exe';
-      return `${exe} -NoProfile -ExecutionPolicy Bypass -File "${file}"`;
-    }
-    return `cmd /d /c "${file}"`;
   }
   async listDir(p?: string) {
     const r = await this.execute({ id: 'files', type: 'function', function: { name: 'list_dir', arguments: JSON.stringify({ path: p || path.join(os.homedir(), 'Downloads') }) } }, 'files');
