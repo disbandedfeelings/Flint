@@ -2,7 +2,7 @@
   color-scheme:dark;
   /* palette — warm ink on near-black, amber accent */
   --bg:#030304;--ink:#f3ede2;--dim:rgba(243,237,226,.5);--faint:rgba(243,237,226,.34);
-  --gl:rgba(255,255,255,.045);--ln:rgba(255,255,255,.09);
+  --gl:rgba(255,255,255,.045);--ln:rgba(255,240,215,.1);--hl:rgba(255,236,205,.16);--shd:0 24px 60px -28px #000;
   --am:#ffb85c;--am-deep:#ff9e3e;--am-ink:#1a1006;--ok:#a8d98f;--bad:#ff9b85;
   /* spacing scale (4px base) */
   --s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:20px;--s6:24px;--s8:32px;--s10:40px;--s12:48px;--s16:64px;
@@ -98,7 +98,6 @@ kbd{font:11px var(--f);color:var(--dim);border:1px solid var(--ln);border-radius
 #toast{position:absolute;left:50%;bottom:100%;transform:translate(-50%,8px);background:rgba(14,14,16,.96);border:1px solid var(--ln);padding:7px 14px;border-radius:9px;font-size:12px;opacity:0;pointer-events:none;transition:.25s;white-space:nowrap}
 #toast.on{opacity:1;transform:translate(-50%,-4px)}
 /* premium layer */
-:root{--ln:rgba(255,240,215,.1);--shd:0 24px 60px -28px #000}
 body{padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px);background:radial-gradient(110% 70% at 15% -10%,#17110a,#030304 58%)}
 ::selection{background:rgba(255,184,92,.3)}
 *{scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.16) transparent}
@@ -153,7 +152,6 @@ body:has(#cmd.open) #sim,body:has(#cmd.live) #sim{opacity:0;pointer-events:none}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 
 /* ===== liquid glass layer ===== */
-:root{--hl:rgba(255,236,205,.16);--spr:cubic-bezier(.32,1.28,.5,1);--eas:cubic-bezier(.2,.8,.2,1)}
 #app{display:block;position:fixed;inset:0}#top,#side,.tip{display:none}
 #main{position:absolute;inset:0}
 #amb{position:absolute;inset:0;pointer-events:none;mix-blend-mode:screen;background:radial-gradient(34% 44% at 50% 50%,rgba(255,150,60,.085),transparent 72%)}
