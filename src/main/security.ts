@@ -6,6 +6,7 @@ import { randomUUID } from 'node:crypto';
 import type { AgentEvent, GroqConnectionState, GroqTestResult, KeyStatus, PermissionMode, ToolCall, ToolName, ToolResult, UndoInfo } from '../shared/types';
 import type { ChannelRegistry } from './ipc-registry';
 import { searchFiles } from './search';
+import { categorizeFile } from './organize';
 
 export const MAX_OUTPUT = 64 * 1024;
 export const TOOL_TIMEOUT = 30_000;
@@ -493,8 +494,7 @@ export class SecurityRuntime {
     const root = resolveToolPath(p || path.join(os.homedir(), 'Downloads'));
     const files = await fs.readdir(root, { withFileTypes: true });
     return files.filter(f => f.isFile()).map(f => {
-      const ext = path.extname(f.name).slice(1).toLowerCase() || 'other';
-      const category = /^(png|jpe?g|gif|bmp|webp|svg|ico|heic)$/.test(ext) ? 'Images' : /^(pdf|docx?|xlsx?|pptx?|txt|md|csv|rtf|odt)$/.test(ext) ? 'Documents' : /^(zip|7z|rar|tar|gz|bz2)$/.test(ext) ? 'Archives' : /^(exe|msi|msix)$/.test(ext) ? 'Installers' : /^(mp3|wav|flac|ogg|m4a)$/.test(ext) ? 'Audio' : /^(mp4|mkv|avi|mov|webm)$/.test(ext) ? 'Video' : 'Other';
+      const category = categorizeFile(f.name);
       return { from: path.join(root, f.name), to: path.join(root, category, f.name), name: f.name, category };
     });
   }
