@@ -4,6 +4,7 @@ import type { AgentEvent, ToolCall } from '../shared/types';
 import { SecurityRuntime, TOOL_SCHEMAS } from './security';
 import { LocalData } from './data';
 import { parseSseChunk } from './sse';
+import { groqErrorMessage } from './groq-errors';
 
 const ENDPOINT = (process.env.FLINT_GROQ_BASE || 'https://api.groq.com/openai/v1').replace(/\/+$/, '');
 const MAX_STEPS = 12;
@@ -15,15 +16,6 @@ const timeoutSignal = (ms: number, parent?: AbortSignal) => {
   const t = setTimeout(() => c.abort(timeoutError), ms);
   parent?.addEventListener('abort', () => c.abort(parent.reason), { once: true });
   return { signal: c.signal, dispose: () => clearTimeout(t) };
-};
-const readError = async (r: Response) => {
-  let message = `HTTP ${r.status}`;
-  try { const j: any = await r.json(); message = j?.error?.message || message; } catch { }
-  if (r.status === 401) return 'Key rejected (401). Check the key in Settings.';
-  if (r.status === 429) return 'Rate limited (429). Groq asked us to slow down; wait a moment and retry.';
-  if (r.status === 403) return 'Groq denied this request (403). The key may not have access to that model.';
-  if (r.status === 404) return `Groq model or endpoint not found (404): ${message}`;
-  return `Groq request failed (${r.status}): ${message}`;
 };
 
 export function systemPrompt(runtime: SecurityRuntime, apps: string[]) {
@@ -77,7 +69,7 @@ export class Agent {
             signal: ts.signal,
             body: JSON.stringify({ model: cfg.model, messages, tools: TOOL_SCHEMAS, tool_choice: 'auto', stream: true, temperature: .4, max_completion_tokens: 1800, ...(/gpt-oss/.test(cfg.model) ? { reasoning_effort: 'low' } : {}) })
           });
-          if (!response.ok) throw new Error(await readError(response));
+          if (!response.ok) throw new Error(await groqErrorMessage(response));
           if (!response.body) throw new Error('Groq returned an empty stream.');
           const reader = response.body.getReader(), decoder = new TextDecoder();
           let buffer = '';
