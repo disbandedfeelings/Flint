@@ -1,4 +1,18 @@
-:root{color-scheme:dark;--bg:#030304;--ink:#f3ede2;--dim:rgba(243,237,226,.5);--gl:rgba(255,255,255,.045);--ln:rgba(255,255,255,.09);--am:#ffb85c;--ok:#a8d98f;--f:'Bricolage Grotesque',system-ui,sans-serif;--sw:204px}
+:root{
+  color-scheme:dark;
+  /* palette — warm ink on near-black, amber accent */
+  --bg:#030304;--ink:#f3ede2;--dim:rgba(243,237,226,.5);--faint:rgba(243,237,226,.34);
+  --gl:rgba(255,255,255,.045);--ln:rgba(255,255,255,.09);
+  --am:#ffb85c;--am-deep:#ff9e3e;--am-ink:#1a1006;--ok:#a8d98f;--bad:#ff9b85;
+  /* spacing scale (4px base) */
+  --s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:20px;--s6:24px;--s8:32px;--s10:40px;--s12:48px;--s16:64px;
+  /* radii */
+  --r-sm:10px;--r-md:14px;--r-lg:20px;--r-xl:28px;--r-pill:999px;
+  /* type scale */
+  --fs-xs:11px;--fs-sm:12.5px;--fs-md:14px;--fs-lg:17px;--fs-xl:22px;--fs-2xl:34px;
+  /* motion */
+  --eas:cubic-bezier(.2,.8,.2,1);--spr:cubic-bezier(.32,1.28,.5,1);
+  --f:'Bricolage Grotesque',system-ui,sans-serif;--sw:204px}
 *{box-sizing:border-box;margin:0}
 html,body{height:100%;background:var(--bg);color:var(--ink);font:400 14px/1.45 var(--f);overflow:hidden}
 button,input,select{font:inherit;color:inherit;background:none;border:0}button{cursor:pointer}
