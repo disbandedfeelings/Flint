@@ -326,7 +326,7 @@ const apply=()=>{$('#app').classList.toggle('min',!!set.min);$('#sg').style.disp
 const A={go,map:v=>C.focus(+v),zm:v=>C.zm(v),
  min:()=>{set.min=set.min?0:1;apply();save()},
  w:v=>{if(v!=='max')return toast('Window controls become real in the desktop app');try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>toast('Fullscreen is blocked in this view'))}catch(e){toast('Fullscreen is blocked in this view')}},
- run:v=>ask(v),att:()=>$('#fi').click(),datt:()=>{S.att=0;drawAtt()},
+ run:v=>{const f=window.__flintSubmitChat||ask;return f(v)},att:()=>$('#fi').click(),datt:()=>{S.att=0;drawAtt()},
  mic:()=>{const b=$('#mic');if(S.mic){clearTimeout(S.mt);S.mic=0;b.classList.remove('on');$('#in').placeholder=PH;return setS('idle')}
   if(S.busy)return toast(BUSY);S.mic=1;b.classList.add('on');setS('listening');$('#in').placeholder='Listening (simulated voice)...';
   S.mt=setTimeout(()=>{S.mic=0;b.classList.remove('on');$('#in').placeholder=PH;ask('Launch my development environment')},2600)},
