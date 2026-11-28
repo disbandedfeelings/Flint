@@ -1,4 +1,4 @@
-import { app, BrowserWindow, globalShortcut, Menu, nativeImage, Tray, session } from 'electron';
+import { app, BrowserWindow, nativeImage, session } from 'electron';
 import path from 'node:path';
 import { SecurityRuntime, registerIpc, primeHardwareCache } from './security';
 import { Agent } from './agent';
@@ -6,7 +6,9 @@ import { LocalData } from './data';
 import { Scheduler } from './scheduler';
 import { ChannelRegistry } from './ipc-registry';
 import { registerAppIpc } from './app-ipc';
+import type { Tray } from 'electron';
 import { createMainWindow } from './window';
+import { APP_ICON_DATA_URL, isDarwin, registerKillHotkey, setupTray, unregisterHotkeys } from './tray';
 import { INVOKE_CHANNELS } from '../shared/channels';
 const gotLock=app.requestSingleInstanceLock();
 // If this process was started with ELECTRON_RUN_AS_NODE=1 (common when launched from an
@@ -33,7 +35,7 @@ if(!gotLock){app.quit()}else{
  const runtime=new SecurityRuntime(()=>win),data=new LocalData();
  const show=()=>{if(!win||win.isDestroyed())return;win.show();win.restore();win.focus()};
  const toggle=()=>win?.isVisible()?win.hide():show();
- const icon=nativeImage.createFromDataURL('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAFElEQVR42mP8z8Dwn4ECwESJgUkBAMmLAQH4jz4oAAAAAElFTkSuQmCC');
+ const icon=nativeImage.createFromDataURL(APP_ICON_DATA_URL);
  const appNames=async():Promise<string[]>=>{if(process.platform!=='win32')return[];const {execFile}=require('node:child_process');return new Promise(resolve=>execFile('powershell.exe',['-NoProfile','-Command','(Get-StartApps | Select-Object -ExpandProperty Name) -join ", "'],{timeout:10000},(e:any,out:string)=>resolve(e?[]:out.split(/,\s*/).filter(Boolean))))};
  app.on('second-instance',()=>show());
  process.on('uncaughtException',err=>{const line=`[${new Date().toISOString()}] uncaughtException: ${err?.stack||err}\n`;try{require('node:fs').appendFileSync(path.join(app.getPath('userData'),'crash.log'),line)}catch{}console.error(line)});
@@ -51,8 +53,9 @@ if(!gotLock){app.quit()}else{
   win=await createMainWindow(icon);
   win.on('close',e=>{if(!quitRequested){e.preventDefault();win?.hide()}});
   win.on('closed',()=>{win=null});
-  tray=new Tray(icon);tray.setToolTip('Flint');tray.setContextMenu(Menu.buildFromTemplate([{label:'Show Flint',click:show},{label:'Stop current run',click:()=>{void agent?.stop()}},{type:'separator'},{label:'Quit Flint',click:()=>{quitRequested=true;scheduler?.stop();void agent?.stop().finally(()=>app.quit())}}]));tray.on('click',toggle);globalShortcut.register('Control+Alt+Space',toggle);globalShortcut.register('Control+Alt+K',()=>{void agent?.stop();win?.webContents.send('kill-hotkey')});
-  app.on('before-quit',event=>{if(!quitRequested){event.preventDefault();quitRequested=true;scheduler?.stop();globalShortcut.unregisterAll();tray?.destroy();void agent?.stop().finally(()=>app.quit())}});
-  app.on('window-all-closed',()=>{if(process.platform!=='darwin'&&quitRequested)app.quit()});
+  tray=setupTray({show,toggle,stopRun:()=>{void agent?.stop()},quit:()=>{quitRequested=true;scheduler?.stop();void agent?.stop().finally(()=>app.quit())}},icon);
+  registerKillHotkey(()=>{void agent?.stop()},()=>win?.webContents.send('kill-hotkey'));
+  app.on('before-quit',event=>{if(!quitRequested){event.preventDefault();quitRequested=true;scheduler?.stop();unregisterHotkeys();tray?.destroy();void agent?.stop().finally(()=>app.quit())}});
+  app.on('window-all-closed',()=>{if(!isDarwin()&&quitRequested)app.quit()});
  }).catch(err=>{const line=`[${new Date().toISOString()}] startup failed: ${err?.stack||err}\n`;try{require('node:fs').appendFileSync(path.join(app.getPath('userData'),'crash.log'),line)}catch{}console.error(line);app.exit(1);});
 }
