@@ -358,3 +358,6 @@ pre:hover .cpb,.cpb:focus-visible{opacity:1}
 @keyframes imgin{from{opacity:0;transform:scale(.985)}to{opacity:1;transform:none}}
 
 .bb ::selection,.md ::selection{background:rgba(255,184,92,.4)}
+
+/* automation editor row alignment */
+.autoedit .fl{align-items:center}
