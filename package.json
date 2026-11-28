@@ -16,7 +16,8 @@
     "format": "prettier --write \"src/**/*.{ts,js}\" \"scripts/*.cjs\" \"*.md\"",
     "format:check": "prettier --check \"src/**/*.{ts,js}\" \"scripts/*.cjs\"",
     "check:channels": "node scripts/check-channels.mjs",
-    "docs:ipc": "node scripts/gen-ipc-docs.mjs"
+    "docs:ipc": "node scripts/gen-ipc-docs.mjs",
+    "verify": "npm run build && npm run check:channels && npm test"
   },
   "dependencies": {
     "systeminformation": "^5.27.11"
