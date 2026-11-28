@@ -232,6 +232,7 @@
         case 'stepdel': S.wf.splice(Number(b.dataset.index), 1); R('auto'); break;
         case 'savewf': { const name = prompt('Workflow name', S.editWorkflow?.name || 'New workflow'); if (!name) return; const id = await api.saveWorkflow({ id: S.editWorkflow?.id, name, prompts: S.wf || [], schedule: q('#wfschedule').value, enabled: true }); state.workflows = await api.getWorkflows(); S.editWorkflow = state.workflows.find(x => x.id === id); R('auto'); break; }
         case 'note': await openNote(b.dataset.name); break;
+        case 'tagfilter': { notesState.query = b.dataset.value; R('notes'); break; }
         case 'openvault': { await api.revealNotesVault(); break; }
         case 'todaynote': { const n = await api.openTodayNote(); await loadNotes(); await openNote(n.name); toast('Daily note ready'); break; }
         case 'newnote': { let name = prompt('Note name (must end in .md)', 'Untitled.md'); if (!name) return; if (!/\.md$/i.test(name)) name += '.md'; await api.writeNote(name, '# ' + name.replace(/\.md$/i, '') + '\n\n'); await loadNotes(); await openNote(name); toast('Note created'); break; }
@@ -260,7 +261,8 @@
     return t
       .replace(/`([^`]+)`/g, '<code>$1</code>')
       .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
-      .replace(/\*([^*\n]+)\*/g, '<em>$1</em>');
+      .replace(/\*([^*\n]+)\*/g, '<em>$1</em>')
+      .replace(/(^|[^\w#])#([A-Za-z][\w-]*)/g, '$1<button type="button" class="nvlink" data-action="tagfilter" data-value="$2" style="color:var(--am);background:none;border:0;padding:0;font:inherit;cursor:pointer">#$2</button>');
   }
   function renderNote(text) {
     const link = (target, label) => {
