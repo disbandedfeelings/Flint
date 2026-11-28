@@ -195,7 +195,7 @@ export class SecurityRuntime {
   async set(key: string) { return this.setKey(key) }
   async removeKey() { await this.persist({ apiKey: null }); this.lastGroq = { state: 'not-connected', message: 'No Groq API key is stored.', at: now(), status: null, count: 0 }; await this.logGroq('key', { state: 'not-connected', message: 'stored key cleared', at: now() }); return { hasKey: false }; }
   async key(): Promise<string> { await this.persistQueue.catch(() => { }); const d = await this.readStore(); if (!d.apiKey) return ''; const { safeStorage } = require('electron') as typeof import('electron'); if (!safeStorage.isEncryptionAvailable()) throw new Error('Secure storage unavailable'); return safeStorage.decryptString(Buffer.from(d.apiKey, 'base64')); }
-  async config() { const d = await this.readStore(); return { model: d.model || 'llama-3.3-70b-versatile', permissionMode: this.mode, fullTrust: this.fullTrust, autoLaunch: app.getLoginItemSettings().openAtLogin }; }
+  async config() { const d = await this.readStore(); return { model: d.model || 'llama-3.3-70b-versatile', permissionMode: this.mode, fullTrust: this.fullTrust, autoLaunch: app.getLoginItemSettings().openAtLogin, version: app.getVersion() }; }
   async setModel(model: string) { if (typeof model !== 'string' || model.length > 150 || !/^[\w./:-]+$/.test(model)) throw new Error('Invalid model identifier'); await this.persist({ model }); }
   async testKey(): Promise<GroqTestResult> {
     const at = now();

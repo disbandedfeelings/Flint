@@ -46,7 +46,7 @@ export interface NoteMeta { name: string; path: string; size: number; modified: 
 export interface NoteContent extends NoteMeta { content: string }
 export interface NoteSearchHit { name: string; snippet: string }
 export interface FlintAPI {
-  getConfig(): Promise<{ model: string; permissionMode: PermissionMode; fullTrust: boolean; autoLaunch: boolean }>;
+  getConfig(): Promise<{ model: string; permissionMode: PermissionMode; fullTrust: boolean; autoLaunch: boolean; version?: string }>;
   setApiKey(key: string): Promise<{ hasKey: boolean; keyHint: string; backend: string }>;
   removeApiKey(): Promise<{ hasKey: boolean }>;
   getKeyStatus(): Promise<KeyStatus>;
