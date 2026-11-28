@@ -14,7 +14,8 @@
     "dist": "npm run build && electron-builder",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "format": "prettier --write \"src/**/*.{ts,js}\" \"scripts/*.cjs\" \"*.md\"",
-    "format:check": "prettier --check \"src/**/*.{ts,js}\" \"scripts/*.cjs\""
+    "format:check": "prettier --check \"src/**/*.{ts,js}\" \"scripts/*.cjs\"",
+    "check:channels": "node scripts/check-channels.mjs"
   },
   "dependencies": {
     "systeminformation": "^5.27.11"
