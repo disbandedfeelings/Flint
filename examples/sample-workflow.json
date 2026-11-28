@@ -1,0 +1,10 @@
+{
+  "name": "Morning briefing",
+  "schedule": "0 8 * * *",
+  "enabled": true,
+  "prompts": [
+    "Check my system status and summarize CPU, memory, and disk usage.",
+    "List the newest 10 files in my Downloads folder.",
+    "Draft a short morning briefing combining the system status and recent downloads."
+  ]
+}
