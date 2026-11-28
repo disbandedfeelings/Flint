@@ -219,7 +219,7 @@ svg.sk{filter:drop-shadow(0 0 6px rgba(255,184,92,.55))}
 .pn{border-radius:var(--r-xl);padding:var(--s6)}.pn h3{font-size:var(--fs-xs);letter-spacing:.09em;text-transform:uppercase;color:var(--faint);margin-bottom:var(--s3)}
 pre{border-radius:var(--r-md)}.tool{border-radius:var(--r-lg)}kbd{border-radius:var(--r-xs)}#tip{border-radius:var(--r-sm)}
 /* full-screen workspaces */
-.v{padding:100px max(var(--s8),calc((100% - 1000px)/2)) 170px;transform:translateY(16px) scale(.985);transition:opacity .45s var(--eas),transform .7s var(--spr),visibility .45s}.v.on{transform:none}
+.v{padding:100px max(var(--s8),calc((100% - 1000px)/2)) 170px;transform:translateY(14px) scale(.99);transition:opacity .4s var(--eas),transform .6s var(--spr),visibility .4s}.v.on{transform:none}
 #main.bg #vig{background:radial-gradient(ellipse at 50% 40%,rgba(3,3,4,.4),rgba(0,0,0,.82))}
 h2{font-size:var(--fs-3xl)}
 /* overview composition */
