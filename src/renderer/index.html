@@ -291,7 +291,7 @@ async function ask(t){t=t.trim();if(!t)return;if(S.busy)return toast(BUSY);
   const r=parse(await groq([{role:'system',content:SYS()},...ctxm,{role:'user',content:t}],ac.signal)),a=r.action;
   Object.assign(m,{th:0,t:r.reply,code:a&&a.code,steps:a?a.steps.map(x=>({x,s:0})):null});
   S.busy=0;
-  if(a){arm(m,a.category,a.title);if(set.ask){m.conf=1;setS('idle');say(r.reply+' Waiting for your approval in the assistant.')}else m.run()}
+  if(a){arm(m,a.category,a.title);if(set.ask){m.conf=1;setS('idle')}else m.run()}
   else setS('completed');
   drawM(m);prev()
  }catch(e){Object.assign(m,{th:0,t:gerr(e),err:1,steps:null,code:null});S.busy=0;setS('idle');drawM(m);prev()}

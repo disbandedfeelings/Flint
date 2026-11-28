@@ -42,7 +42,6 @@ svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.5;stroke
 .v{position:absolute;inset:0;padding:var(--s6) var(--s8);overflow:auto;opacity:0;visibility:hidden;transform:translateY(10px);transition:opacity .35s,transform .35s,visibility .35s;pointer-events:none}
 .v.on{opacity:1;visibility:visible;transform:none;pointer-events:auto}
 #v-overview{padding:0;overflow:hidden}#v-overview.on{pointer-events:none}#v-overview .pe{pointer-events:auto}
-.hi p{margin-top:var(--s3);color:var(--dim)}.hi p#say{color:var(--ink);margin-top:var(--s4)}
 .tip{position:absolute;right:30px;top:20px;font-size:var(--fs-sm);color:var(--dim)}
 h2{font-weight:500;font-size:var(--fs-xl);letter-spacing:-.02em}
 .sub{color:var(--dim);margin:var(--s1) 0 var(--s5);max-width:64ch}
