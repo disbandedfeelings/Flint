@@ -8,6 +8,7 @@ import type { ChannelRegistry } from './ipc-registry';
 import { searchFiles } from './search';
 import { categorizeFile } from './organize';
 import { prepareCodeFile } from './code-runner';
+import { appendJournalEntry, latestJournalEntry, readJournal, removeJournalEntry } from './journal';
 
 export const MAX_OUTPUT = 64 * 1024;
 export const TOOL_TIMEOUT = 30_000;
@@ -476,14 +477,7 @@ export class SecurityRuntime {
     });
   }
   private async writeJournal(id: string, moves: Array<{ from: string; to: string }>) {
-    let journal: any = { entries: [] };
-    try { journal = JSON.parse(await fs.readFile(this.undoFile, 'utf8')); } catch { }
-    const entries = Array.isArray(journal.entries) ? journal.entries : [];
-    entries.push({ id, moves, at: now() });
-    await fs.mkdir(path.dirname(this.undoFile), { recursive: true });
-    const temp = this.undoFile + '.tmp';
-    await fs.writeFile(temp, JSON.stringify({ entries: entries.slice(-100) }), 'utf8');
-    await fs.rename(temp, this.undoFile);
+    await appendJournalEntry(this.undoFile, { id, moves, at: now() });
   }
   private async uniqueTarget(target: string): Promise<string> {
     try { await fs.access(target); } catch { return target; }
@@ -510,30 +504,23 @@ export class SecurityRuntime {
     return id;
   }
   async latestUndo(): Promise<UndoInfo | null> {
-    try {
-      const journal = JSON.parse(await fs.readFile(this.undoFile, 'utf8'));
-      const entry = Array.isArray(journal.entries) ? journal.entries[journal.entries.length - 1] : null;
-      if (!entry) return null;
-      return { id: entry.id, count: Array.isArray(entry.moves) ? entry.moves.length : 0, at: entry.at || null };
-    } catch { return null; }
+    const entry = await latestJournalEntry(this.undoFile);
+    if (!entry) return null;
+    return { id: entry.id, count: entry.moves.length, at: entry.at || null };
   }
   async undo(id: string) {
     let moves = this.journal.get(id);
-    let journal: any = null;
-    try {
-      journal = JSON.parse(await fs.readFile(this.undoFile, 'utf8'));
-      if (!moves) { const entry = journal.entries?.find((x: any) => x.id === id); if (entry) moves = entry.moves; }
-    } catch { }
+    if (!moves) {
+      const entry = (await readJournal(this.undoFile)).find(x => x.id === id);
+      if (entry) moves = entry.moves;
+    }
     if (!moves) throw new Error('Undo journal not found');
     for (const x of [...moves].reverse()) {
       await fs.mkdir(path.dirname(x.to), { recursive: true });
       await fs.rename(x.from, x.to);
     }
     this.journal.delete(id);
-    if (journal?.entries) {
-      journal.entries = journal.entries.filter((x: any) => x.id !== id);
-      await fs.writeFile(this.undoFile, JSON.stringify(journal), 'utf8');
-    }
+    await removeJournalEntry(this.undoFile, id);
     await this.audit('undo_move', { journalId: id }, { restored: moves.length }, 0, 0);
   }
 }
