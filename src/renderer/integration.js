@@ -109,14 +109,18 @@
       const vram = g.memoryTotal ? ` · ${bytes((g.memoryUsed || 0) * 1048576)} / ${bytes(g.memoryTotal * 1048576)}` : '';
       return `${esc(g.model || g.vendor || 'GPU')} ${util}${vram}`;
     }).join('<br>') || 'No GPU reported by the OS';
+    const cpuPct = Number(x.load?.currentLoad) || 0;
+    const memPct = mem.total ? (mem.used / mem.total) * 100 : 0;
+    const gpuPct = gpus.length ? gpus.reduce((a, g) => a + (Number(g.utilizationGpu) || 0), 0) / gpus.length : null;
+    const diskPct = (x.disk || []).reduce((a, d) => Math.max(a, d.size ? (d.used / d.size) * 100 : 0), 0);
     const cards = [
-      ['CPU', (Number(x.load?.currentLoad) || 0).toFixed(1) + '%', esc(x.cpu?.brand || x.cpu?.manufacturer || 'CPU') + (x.temp?.main > 0 ? ` · ${Number(x.temp.main).toFixed(0)}°C` : '')],
-      ['Memory', bytes(mem.used) + ' / ' + bytes(mem.total), ((mem.used / (mem.total || 1)) * 100).toFixed(1) + '% used'],
-      ['GPU', gpuText, 'Graphics hardware'],
-      ['Disk', (x.disk || []).slice(0, 4).map(d => `${esc(d.mount)} ${bytes(d.used)} / ${bytes(d.size)}`).join('<br>'), 'Storage'],
-      ['Network', (x.network || []).slice(0, 4).map(n => `${esc(n.iface)} ↓ ${bytes(n.rx_sec)}/s ↑ ${bytes(n.tx_sec)}/s`).join('<br>'), 'Live interfaces']
+      ['CPU', cpuPct.toFixed(1) + '%', esc(x.cpu?.brand || x.cpu?.manufacturer || 'CPU') + (x.temp?.main > 0 ? ` · ${Number(x.temp.main).toFixed(0)}°C` : ''), cpuPct],
+      ['Memory', bytes(mem.used) + ' / ' + bytes(mem.total), ((mem.used / (mem.total || 1)) * 100).toFixed(1) + '% used', memPct],
+      ['GPU', gpuText, 'Graphics hardware', gpuPct],
+      ['Disk', (x.disk || []).slice(0, 4).map(d => `${esc(d.mount)} ${bytes(d.used)} / ${bytes(d.size)}`).join('<br>'), 'Storage', diskPct],
+      ['Network', (x.network || []).slice(0, 4).map(n => `${esc(n.iface)} ↓ ${bytes(n.rx_sec)}/s ↑ ${bytes(n.tx_sec)}/s`).join('<br>'), 'Live interfaces', null]
     ];
-    return head('System Monitor', 'Live CPU, memory, GPU, disk and network.', 'Real data') + `<div class="g3">${cards.map(c => `<div class="pn"><h3>${c[0]}</h3><div style="font-size:21px">${c[1]}</div><small>${c[2]}</small></div>`).join('')}</div><div class="pn" style="margin-top:16px"><h3>Processes</h3>${(S.processes || []).slice(0, 50).map(p => `<div class="row"><div>${esc(p.name)}<small>PID ${p.pid}</small></div><small>${Number(p.cpu || 0).toFixed(1)}% CPU</small><small>${bytes(p.memory)}</small><button class="btn" data-action="kill" data-pid="${p.pid}">Stop</button></div>`).join('')}</div>`;
+    return head('System Monitor', 'Live CPU, memory, GPU, disk and network.', 'Real data') + `<div class="g3">${cards.map(c => `<div class="pn"><h3>${c[0]}</h3><div style="font-size:21px">${c[1]}</div>${c[3] != null ? `<div class="bar"><i style="width:${Math.max(0, Math.min(100, c[3]))}%"></i></div>` : ''}<small>${c[2]}</small></div>`).join('')}</div><div class="fl" style="margin:var(--s4) 0 var(--s2)"><small>Live · updated ${new Date().toLocaleTimeString()}</small></div><div class="pn"><h3>Processes · ${(S.processes || []).length}</h3>${(S.processes || []).slice(0, 50).map(p => `<div class="row"><div>${esc(p.name)}<small>PID ${p.pid}</small></div><small>${Number(p.cpu || 0).toFixed(1)}% CPU</small><small>${bytes(p.memory)}</small><button class="btn" data-action="kill" data-pid="${p.pid}">Stop</button></div>`).join('')}</div>`;
   }
   const extColor = n => {
     const e = (String(n || '').split('.').pop() || '').toLowerCase();
