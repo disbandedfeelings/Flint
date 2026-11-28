@@ -247,7 +247,21 @@ new ResizeObserver(fit).observe($('#main'));
 
 /* ============ assistant simulation ============ */
 const li=a=>(a||[]).map(s=>{if(typeof s==='string')s={x:s,s:0};const cls=({0:'',1:'on',2:'done',3:'bad'})[s.s]??'on';const label=s.text||s.x||s.tool||'Working';const cmd=s.command&&s.command!==label?`<code>${esc(s.command)}</code>`:'';const out=s.output?`<pre class="tout">${esc(s.output)}</pre>`:'';const meta=(s.exitCode!=null||s.durationMs!=null)?`<small class="tmeta">exit ${s.exitCode??'—'} · ${s.durationMs||0} ms${s.hasErr?' · stderr':''}</small>`:'';return`<li class="${cls}">${esc(label)}${cmd}${out}${meta}${s.s===2&&s.ts?`<time>${esc(s.ts)}</time>`:''}</li>`}).join('');
-const mi=m=>{const i=S.msgs.indexOf(m);return`<span>${m.c==='u'?'You':'Flint'}</span>${m.th?'<div class="th"><i></i><i></i><i></i></div>':'<p class="bb">'+esc(m.t||'')+'</p>'}${m.code?`<pre>${esc(m.code)}</pre>`:''}${m.steps?`<div class="tool"><small>Tool execution${m.status?' · '+esc(m.status):''}</small><ul class="st">${li(m.steps)}</ul>${m.conf?`<div class="fl" style="margin-top:10px"><button class="btn p" data-a="ok" data-v="${i}">Approve</button><button class="btn" data-a="no" data-v="${i}">Cancel</button></div>`:''}</div>`:''}`};
+const mdInline=x=>x.replace(/`([^`\n]+)`/g,'<code>$1</code>').replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>').replace(/(^|[^*\w])\*([^*\n]+)\*/g,'$1<em>$2</em>').replace(/\[([^\]\n]+)\]\((https?:[^)\s]+)\)/g,'<a href="$2" rel="noreferrer noopener">$1</a>');
+function md(t){const lines=String(t||'').split(/\r?\n/);let html='',inUl=false,inOl=false,inCode=false,buf=[];
+ const closeUl=()=>{if(inUl){html+='</ul>';inUl=false}},closeOl=()=>{if(inOl){html+='</ol>';inOl=false}},close=()=>{closeUl();closeOl()};
+ for(const raw of lines){if(/^```/.test(raw.trim())){close();if(inCode){html+='<pre><code>'+esc(buf.join('\n'))+'</code></pre>';buf=[];inCode=false}else inCode=true;continue}
+  if(inCode){buf.push(raw);continue}
+  const l=raw.trimEnd();
+  if(!l.trim()){close();continue}
+  if(/^#{1,4}\s/.test(l)){close();const lv=l.match(/^#+/)[0].length;const tag='h'+Math.min(lv+1,6);html+='<'+tag+'>'+mdInline(l.replace(/^#+\s*/,''))+'</'+tag+'>'}
+  else if(/^\s*[-*]\s+/.test(l)){closeOl();if(!inUl){html+='<ul>';inUl=true}html+='<li>'+mdInline(l.replace(/^\s*[-*]\s+/,''))+'</li>'}
+  else if(/^\s*\d+[.)]\s+/.test(l)){closeUl();if(!inOl){html+='<ol>';inOl=true}html+='<li>'+mdInline(l.replace(/^\s*\d+[.)]\s+/,''))+'</li>'}
+  else if(/^>\s?/.test(l)){close();html+='<blockquote>'+mdInline(l.replace(/^>\s?/,''))+'</blockquote>'}
+  else if(/^(-{3,}|\*{3,})$/.test(l.trim())){close();html+='<hr>'}
+  else{close();html+='<p>'+mdInline(l)+'</p>'}}
+ if(inCode&&buf.length)html+='<pre><code>'+esc(buf.join('\n'))+'</code></pre>';close();return html}
+const mi=m=>{const i=S.msgs.indexOf(m);return`<span>${m.c==='u'?'You':'Flint'}</span>${m.th?'<div class="th"><i></i><i></i><i></i></div>':'<div class="bb"><div class="md">'+md(m.t||'')+'</div></div>'}${m.code?`<pre>${esc(m.code)}</pre>`:''}${m.steps?`<div class="tool"><small>Tool execution${m.status?' · '+esc(m.status):''}</small><ul class="st">${li(m.steps)}</ul>${m.conf?`<div class="fl" style="margin-top:10px"><button class="btn p" data-a="ok" data-v="${i}">Approve</button><button class="btn" data-a="no" data-v="${i}">Cancel</button></div>`:''}</div>`:''}`};
 function add(m){S.msgs.push(m);const b=$('#msgs');if(b){b.insertAdjacentHTML('beforeend',`<div class="m ${m.c}" data-i="${S.msgs.length-1}">${mi(m)}</div>`);$('#v-assistant').scrollTop=1e6}return m}
 function drawM(m){const e=$(`#msgs [data-i="${S.msgs.indexOf(m)}"]`);if(e)e.innerHTML=mi(m)}
 const arm=(m,cat,x)=>{m.run=()=>{if(S.busy)return toast(BUSY);S.busy=1;m.conf=0;drawM(m);const e=hist(cat,x,'Pending');setS('executing');
