@@ -41,8 +41,7 @@ The key is encrypted with Electron `safeStorage` (Windows DPAPI) in the app's us
 - **Applications** — installed Start Menu apps with real Open/Close.
 - **Automation** — saved prompt workflows with Run/Edit/Delete and `manual`, `on login`, or `0 H *` daily scheduling.
 - **File Manager** — real folder listing, type-based organization with preview, apply, and undo.
-- **Notes** — an Obsidian-style markdown vault at `%USERPROFILE%\Flint
-otes`: plain `.md` files, `[[wikilinks]]`, tags, full-text search, backlinks, daily notes, live preview, and automatic reload when files change on disk.
+- **Notes** — an Obsidian-style markdown vault at `%USERPROFILE%\Flint\notes`: plain `.md` files, `[[wikilinks]]`, tags, full-text search, backlinks, daily notes, live preview, and automatic reload when files change on disk.
 - **System Monitor** — live CPU, memory, GPU, disk, network, and processes.
 - **Activity** — the append-only audit log, searchable.
 - **Voice** — push-to-talk, transcribed by Groq `whisper-large-v3-turbo`.
@@ -63,8 +62,7 @@ Safety rails stay active in every mode: 64 KB output cap, per-tool timeouts, a 1
 
 `contextIsolation`, `sandbox`, `webSecurity` on; `nodeIntegration` off. External navigation and `window.open` are blocked. A strict CSP meta tag and `onHeadersReceived` policy block remote script, font, and network access from the renderer; all privileged calls arrive through validated IPC channels that verify the sender. Tool output, file contents, and clipboard text are wrapped in untrusted-data delimiters and the system prompt forbids following instructions found inside them.
 
-Audit log: `%USERPROFILE%\.flint\audit.jsonl`. Settings and chat/workflow storage: Electron userData. Code workspaces: `%USERPROFILE%\Flint\workspace\`. Notes vault: `%USERPROFILE%\Flint
-otes\`.
+Audit log: `%USERPROFILE%\.flint\audit.jsonl`. Settings and chat/workflow storage: Electron userData. Code workspaces: `%USERPROFILE%\Flint\workspace\`. Notes vault: `%USERPROFILE%\Flint\notes\`.
 
 ## Packaging and signing
 
