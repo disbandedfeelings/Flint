@@ -235,7 +235,7 @@ h2{font-size:var(--fs-3xl)}
 /* groq */
 .cs .md{margin-left:auto;font-size:var(--fs-xs);color:var(--dim);letter-spacing:.02em}
 .m .bb{white-space:pre-wrap;overflow-wrap:anywhere}
-.gs{font-weight:500}
+.gs{font-weight:500;transition:color .3s}
 .gs.ok{color:var(--ok)}.gs.bad{color:var(--bad)}
 .ftb,.sim{font-size:var(--fs-xs);letter-spacing:.06em;text-transform:uppercase;font-weight:600}
 .ftb{color:#1a1208;background:linear-gradient(135deg,#ffce8a,#ff9b52);padding:2px var(--s2);border-radius:var(--r-pill);box-shadow:0 0 18px rgba(255,150,60,.35)}
