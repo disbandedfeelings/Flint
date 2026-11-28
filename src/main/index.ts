@@ -8,6 +8,7 @@ import { ChannelRegistry } from './ipc-registry';
 import { registerAppIpc } from './app-ipc';
 import type { Tray } from 'electron';
 import { fatalStartup, installCrashLogging } from './crashlog';
+import { listStartAppNames } from './apps';
 import { createMainWindow } from './window';
 import { APP_ICON_DATA_URL, isDarwin, registerKillHotkey, setupTray, unregisterHotkeys } from './tray';
 import { INVOKE_CHANNELS } from '../shared/channels';
@@ -37,15 +38,14 @@ if(!gotLock){app.quit()}else{
  const show=()=>{if(!win||win.isDestroyed())return;win.show();win.restore();win.focus()};
  const toggle=()=>win?.isVisible()?win.hide():show();
  const icon=nativeImage.createFromDataURL(APP_ICON_DATA_URL);
- const appNames=async():Promise<string[]>=>{if(process.platform!=='win32')return[];const {execFile}=require('node:child_process');return new Promise(resolve=>execFile('powershell.exe',['-NoProfile','-Command','(Get-StartApps | Select-Object -ExpandProperty Name) -join ", "'],{timeout:10000},(e:any,out:string)=>resolve(e?[]:out.split(/,\s*/).filter(Boolean))))};
- app.on('second-instance',()=>show());
+  app.on('second-instance',()=>show());
  installCrashLogging();
  app.whenReady().then(async()=>{
   await runtime.init();
   void primeHardwareCache();
   const registry=new ChannelRegistry();
   registerIpc(runtime,()=>win,registry);
-  agent=new Agent(runtime,()=>win,appNames);scheduler=new Scheduler(data,agent,runtime);await scheduler.start();
+  agent=new Agent(runtime,()=>win,listStartAppNames);scheduler=new Scheduler(data,agent,runtime);await scheduler.start();
   registerAppIpc(registry,{runtime,data,agent:()=>agent,scheduler:()=>scheduler,win:()=>win});
   registry.assertComplete(INVOKE_CHANNELS);
   session.defaultSession.setPermissionRequestHandler((wc,permission,callback)=>callback(permission==='media'&&wc===win?.webContents));
