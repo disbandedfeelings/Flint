@@ -177,8 +177,14 @@
   };
   A.go = go;
 
+  document.addEventListener('keydown', e => {
+    if (e.target && e.target.id === 'notebody' && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+      e.preventDefault(); e.stopImmediatePropagation();
+      const b = document.querySelector('[data-action="savenote"]'); if (b) b.click();
+    }
+  }, true);
   document.addEventListener('submit', e => { if (e.target?.id === 'cb') { e.preventDefault(); e.stopImmediatePropagation(); submitChat(q('#in').value); } }, true);
-  document.addEventListener('input', e => { if (e.target.id === 'q') { S.q = e.target.value; void apps(); } if (e.target.id === 'auditq') void activity(e.target.value); if (e.target.id === 'notebody') notesState.draft = e.target.value; }, true);
+  document.addEventListener('input', e => { if (e.target.id === 'q') { S.q = e.target.value; void apps(); } if (e.target.id === 'auditq') void activity(e.target.value); if (e.target.id === 'notebody') { notesState.draft = e.target.value; notesState.dirty = true; const nd = q('#ndirty'); if (nd) nd.textContent = ' · unsaved'; } }, true);
   document.addEventListener('change', e => {
     const t = e.target;
     (async () => {
@@ -231,13 +237,13 @@
         case 'stepadd': { const t = q('#wfinput').value.trim(); if (t) { S.wf = [...(S.wf || []), t]; R('auto'); } break; }
         case 'stepdel': S.wf.splice(Number(b.dataset.index), 1); R('auto'); break;
         case 'savewf': { const name = prompt('Workflow name', S.editWorkflow?.name || 'New workflow'); if (!name) return; const id = await api.saveWorkflow({ id: S.editWorkflow?.id, name, prompts: S.wf || [], schedule: q('#wfschedule').value, enabled: true }); state.workflows = await api.getWorkflows(); S.editWorkflow = state.workflows.find(x => x.id === id); R('auto'); break; }
-        case 'note': await openNote(b.dataset.name); break;
+        case 'note': if (notesState.dirty && notesState.current && !confirm('Discard unsaved changes to "' + notesState.current + '"?')) return; notesState.dirty = false; await openNote(b.dataset.name); break;
         case 'tagfilter': { notesState.query = b.dataset.value; R('notes'); break; }
         case 'openvault': { await api.revealNotesVault(); break; }
         case 'todaynote': { const n = await api.openTodayNote(); await loadNotes(); await openNote(n.name); toast('Daily note ready'); break; }
         case 'newnote': { let name = prompt('Note name (must end in .md)', 'Untitled.md'); if (!name) return; if (!/\.md$/i.test(name)) name += '.md'; await api.writeNote(name, '# ' + name.replace(/\.md$/i, '') + '\n\n'); await loadNotes(); await openNote(name); toast('Note created'); break; }
         case 'notepreview': notesState.preview = !notesState.preview; R('notes'); break;
-        case 'savenote': if (!notesState.current) break; await api.writeNote(notesState.current, notesState.draft); notesState.preview = false; await loadNotes(); await openNote(notesState.current).catch(() => { }); toast('Note saved'); break;
+        case 'savenote': if (!notesState.current) break; await api.writeNote(notesState.current, notesState.draft); notesState.preview = false; notesState.dirty = false; await loadNotes(); await openNote(notesState.current).catch(() => { }); toast('Note saved'); break;
         case 'renamenote': { if (!notesState.current) break; const name = prompt('Rename note to', notesState.current); if (!name || name === notesState.current) return; if (!/\.md$/i.test(name)) name += '.md'; await api.renameNote(notesState.current, name); notesState.current = name; await loadNotes(); toast('Note renamed'); break; }
         case 'approve': case 'deny': {
           const rid = b.dataset.run;
@@ -253,7 +259,7 @@
   }, true);
 
 
-  const notesState = { list: [], current: null, draft: '', query: '', preview: false, backlinks: [], modified: '', hits: [] };
+  const notesState = { list: [], current: null, draft: '', query: '', preview: false, backlinks: [], modified: '', hits: [], dirty: false };
   async function loadNotes() {
     notesState.list = await api.listNotes();
     notesState.hits = notesState.query && notesState.query.trim().length >= 2 ? await api.searchNotes(notesState.query.trim()).catch(() => []) : [];
@@ -262,7 +268,7 @@
   }
   async function openNote(name) {
     const n = await api.readNote(name);
-    notesState.current = n.name; notesState.draft = n.content; notesState.preview = false; notesState.modified = n.modified || '';
+    notesState.current = n.name; notesState.draft = n.content; notesState.preview = false; notesState.modified = n.modified || ''; notesState.dirty = false;
     notesState.backlinks = await api.noteBacklinks(n.name).catch(() => []);
     R('notes');
   }
@@ -303,7 +309,7 @@
     return head('Notes', 'Plain markdown files in your Flint vault.', 'Local vault')
       + `<div class="fl" style="margin-bottom:12px"><button class="btn p" data-action="newnote">New note</button><button class="btn" data-action="todaynote">Today</button><button class="btn" data-action="openvault">Open vault</button><input class="sb" id="notesq" placeholder="Filter notes" value="${esc(notesState.query)}" style="max-width:240px"></div>`
       + `<div class="two"><div class="pn" style="max-width:300px;align-self:start"><h3>Vault</h3>${list.map(n => `<div class="row" style="cursor:pointer" data-action="note" data-name="${esc(n.name)}"><div>${esc(n.name)}<small>${(n.tags || []).map(t => '#' + esc(t)).join(' ')}</small></div></div>`).join('') || '<small>No notes yet.</small>'}${notesState.hits.length ? `<div class="pn" style="margin-top:10px"><h3>Content matches</h3>${notesState.hits.map(h => `<div class="row" style="cursor:pointer" data-action="note" data-name="${esc(h.name)}"><div>${esc(h.name)}<small>${esc(h.snippet)}</small></div></div>`).join('')}</div>` : ''}</div>`
-      + `<div class="pn"><h3>${esc(notesState.current || 'No note selected')}</h3>${notesState.current ? `<small>${notesState.draft.trim() ? notesState.draft.trim().split(/\s+/).length + ' words' : 'empty'}${notesState.modified ? ' · edited ' + esc(new Date(notesState.modified).toLocaleString()) : ''}</small>` : ''}${notesState.current ? (notesState.preview ? `<div class="pn" style="background:#000;border:1px solid var(--ln);border-radius:8px;padding:14px;min-height:340px;font-size:14px;line-height:1.6">${renderNote(notesState.draft)}</div>` : `<textarea id="notebody" spellcheck="false" style="width:100%;min-height:340px;background:#000;border:1px solid var(--ln);border-radius:8px;color:var(--ink);font:13px/1.6 ui-monospace,Consolas,monospace;padding:12px">${esc(notesState.draft)}</textarea>`) + `<div class="fl" style="margin-top:10px"><button class="btn p" data-action="savenote">Save</button><button class="btn" data-action="notepreview">${notesState.preview ? 'Edit' : 'Preview'}</button><button class="btn" data-action="renamenote">Rename</button><button class="btn" data-action="delnote">Delete</button></div>${notesState.backlinks.length ? `<div class="pn" style="margin-top:12px"><h3>Backlinks</h3>${notesState.backlinks.map(b => `<div class="row" style="cursor:pointer" data-action="note" data-name="${esc(b)}"><div>${esc(b)}</div></div>`).join('')}</div>` : ''}` : '<small>Select a note or create a new one.</small>'}</div></div>`;
+      + `<div class="pn"><h3>${esc(notesState.current || 'No note selected')}</h3>${notesState.current ? `<small>${notesState.draft.trim() ? notesState.draft.trim().split(/\s+/).length + ' words' : 'empty'}${notesState.modified ? ' · edited ' + esc(new Date(notesState.modified).toLocaleString()) : ''}<span id="ndirty" style="color:var(--am)">${notesState.dirty ? ' · unsaved' : ''}</span></small>` : ''}${notesState.current ? (notesState.preview ? `<div class="pn" style="background:#000;border:1px solid var(--ln);border-radius:8px;padding:14px;min-height:340px;font-size:14px;line-height:1.6">${renderNote(notesState.draft)}</div>` : `<textarea id="notebody" spellcheck="false" style="width:100%;min-height:340px;background:#000;border:1px solid var(--ln);border-radius:8px;color:var(--ink);font:13px/1.6 ui-monospace,Consolas,monospace;padding:12px">${esc(notesState.draft)}</textarea>`) + `<div class="fl" style="margin-top:10px"><button class="btn p" data-action="savenote">Save</button><button class="btn" data-action="notepreview">${notesState.preview ? 'Edit' : 'Preview'}</button><button class="btn" data-action="renamenote">Rename</button><button class="btn" data-action="delnote">Delete</button></div>${notesState.backlinks.length ? `<div class="pn" style="margin-top:12px"><h3>Backlinks</h3>${notesState.backlinks.map(b => `<div class="row" style="cursor:pointer" data-action="note" data-name="${esc(b)}"><div>${esc(b)}</div></div>`).join('')}</div>` : ''}` : '<small>Select a note or create a new one.</small>'}</div></div>`;
   }
 
   if (api.onNotesChanged) api.onNotesChanged(() => { if (S.view === 'notes') loadNotes().catch(() => { }); });
