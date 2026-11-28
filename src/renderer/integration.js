@@ -146,6 +146,7 @@
     else if (id === 'control') $('#v-control').innerHTML = drawControl();
     else if (id === 'assistant') $('#v-assistant').innerHTML = drawAssistant();
     else if (id === 'auto') $('#v-auto').innerHTML = drawAuto();
+    else if (id === 'notes') $('#v-notes').innerHTML = drawNotes();
     else originalR(id);
     if (id === 'control' && S.view === 'control') setTimeout(() => screenshot().catch(() => { }), 100);
   };
@@ -163,6 +164,7 @@
       if (!S.currentChat) S.currentChat = 'chat-' + crypto.randomUUID();
     }
     if (id === 'auto') api.getWorkflows().then(x => { state.workflows = x || []; R('auto'); }).catch(notify);
+    if (id === 'notes') loadNotes().catch(notify);
     if (id === 'settings') {
       Promise.all([api.getConfig().catch(() => null), api.getKeyStatus().catch(e => ({ error: cleanIpcError(e) }))]).then(([c, s]) => {
         if (c) { cfg = c; desktopConfig = c; G.model = c.model || G.model; mdl(); }
@@ -176,7 +178,7 @@
   A.go = go;
 
   document.addEventListener('submit', e => { if (e.target?.id === 'cb') { e.preventDefault(); e.stopImmediatePropagation(); submitChat(q('#in').value); } }, true);
-  document.addEventListener('input', e => { if (e.target.id === 'q') { S.q = e.target.value; void apps(); } if (e.target.id === 'auditq') void activity(e.target.value); }, true);
+  document.addEventListener('input', e => { if (e.target.id === 'q') { S.q = e.target.value; void apps(); } if (e.target.id === 'auditq') void activity(e.target.value); if (e.target.id === 'notebody') notesState.draft = e.target.value; }, true);
   document.addEventListener('change', e => {
     const t = e.target;
     (async () => {
@@ -197,7 +199,8 @@
           toast('Permission mode saved');
         }
         syncTrust();
-      } else if (t.id === 'autolaunch') {
+      } else if (t.id === 'notesq') { notesState.query = t.value; R('notes'); }
+      else if (t.id === 'autolaunch') {
         await api.setAutoLaunch(t.checked);
         desktopConfig.autoLaunch = t.checked;
         toast(t.checked ? 'Flint will start with Windows' : 'Start with Windows disabled');
@@ -228,9 +231,35 @@
         case 'stepadd': { const t = q('#wfinput').value.trim(); if (t) { S.wf = [...(S.wf || []), t]; R('auto'); } break; }
         case 'stepdel': S.wf.splice(Number(b.dataset.index), 1); R('auto'); break;
         case 'savewf': { const name = prompt('Workflow name', S.editWorkflow?.name || 'New workflow'); if (!name) return; const id = await api.saveWorkflow({ id: S.editWorkflow?.id, name, prompts: S.wf || [], schedule: q('#wfschedule').value, enabled: true }); state.workflows = await api.getWorkflows(); S.editWorkflow = state.workflows.find(x => x.id === id); R('auto'); break; }
+        case 'note': await openNote(b.dataset.name); break;
+        case 'newnote': { let name = prompt('Note name (must end in .md)', 'Untitled.md'); if (!name) return; if (!/\.md$/i.test(name)) name += '.md'; await api.writeNote(name, '# ' + name.replace(/\.md$/i, '') + '\n\n'); await loadNotes(); await openNote(name); toast('Note created'); break; }
+        case 'savenote': if (!notesState.current) break; await api.writeNote(notesState.current, notesState.draft); await loadNotes(); toast('Note saved'); break;
+        case 'renamenote': { if (!notesState.current) break; const name = prompt('Rename note to', notesState.current); if (!name || name === notesState.current) return; if (!/\.md$/i.test(name)) name += '.md'; await api.renameNote(notesState.current, name); notesState.current = name; await loadNotes(); toast('Note renamed'); break; }
+        case 'delnote': if (!notesState.current || !confirm('Move this note to the Recycle Bin?')) break; await api.deleteNote(notesState.current); notesState.current = null; notesState.draft = ''; await loadNotes(); toast('Note deleted'); break;
       }
     })().catch(notify);
   }, true);
+
+
+  const notesState = { list: [], current: null, draft: '', query: '' };
+  async function loadNotes() {
+    notesState.list = await api.listNotes();
+    if (notesState.current && !notesState.list.some(n => n.name === notesState.current)) { notesState.current = null; notesState.draft = ''; }
+    if (S.view === 'notes') R('notes');
+  }
+  async function openNote(name) {
+    const n = await api.readNote(name);
+    notesState.current = n.name; notesState.draft = n.content;
+    R('notes');
+  }
+  function drawNotes() {
+    const needle = (notesState.query || '').toLowerCase();
+    const list = notesState.list.filter(n => !needle || n.name.toLowerCase().includes(needle) || (n.tags || []).some(t => t.includes(needle)));
+    return head('Notes', 'Plain markdown files in your Flint vault.', 'Local vault')
+      + `<div class="fl" style="margin-bottom:12px"><button class="btn p" data-action="newnote">New note</button><input class="sb" id="notesq" placeholder="Filter notes" value="${esc(notesState.query)}" style="max-width:240px"></div>`
+      + `<div class="two"><div class="pn" style="max-width:300px;align-self:start"><h3>Vault</h3>${list.map(n => `<div class="row" style="cursor:pointer" data-action="note" data-name="${esc(n.name)}"><div>${esc(n.name)}<small>${(n.tags || []).map(t => '#' + esc(t)).join(' ')}</small></div></div>`).join('') || '<small>No notes yet.</small>'}</div>`
+      + `<div class="pn"><h3>${esc(notesState.current || 'No note selected')}</h3>${notesState.current ? `<textarea id="notebody" spellcheck="false" style="width:100%;min-height:340px;background:#000;border:1px solid var(--ln);border-radius:8px;color:var(--ink);font:13px/1.6 ui-monospace,Consolas,monospace;padding:12px">${esc(notesState.draft)}</textarea><div class="fl" style="margin-top:10px"><button class="btn p" data-action="savenote">Save</button><button class="btn" data-action="renamenote">Rename</button><button class="btn" data-action="delnote">Delete</button></div>` : '<small>Select a note or create a new one.</small>'}</div></div>`;
+  }
 
   api.getConfig().then(x => { cfg = x; desktopConfig = x; G.model = x.model || G.model; mdl(); syncTrust(); }).catch(notify);
 
