@@ -4,6 +4,7 @@ import { SecurityRuntime, registerIpc, primeHardwareCache } from './security';
 import { Agent } from './agent';
 import { LocalData } from './data';
 import { Scheduler } from './scheduler';
+import { NotesStore } from './notes';
 import { ChannelRegistry } from './ipc-registry';
 import { registerAppIpc } from './app-ipc';
 import { fatalStartup, installCrashLogging } from './crashlog';
@@ -27,6 +28,7 @@ if (!gotLock) {
   let scheduler: Scheduler | null = null;
   const runtime = new SecurityRuntime(() => win);
   const data = new LocalData();
+  const notes = new NotesStore();
   const show = () => { if (!win || win.isDestroyed()) return; win.show(); win.restore(); win.focus(); };
   const toggle = () => (win?.isVisible() ? win.hide() : show());
   const icon = nativeImage.createFromDataURL(APP_ICON_DATA_URL);
@@ -42,7 +44,7 @@ if (!gotLock) {
     agent = new Agent(runtime, () => win, listStartAppNames);
     scheduler = new Scheduler(data, agent, runtime);
     await scheduler.start();
-    registerAppIpc(registry, { runtime, data, agent: () => agent, scheduler: () => scheduler, win: () => win });
+    registerAppIpc(registry, { runtime, data, notes, agent: () => agent, scheduler: () => scheduler, win: () => win });
     registry.assertComplete(INVOKE_CHANNELS);
     session.defaultSession.setPermissionRequestHandler((wc, permission, callback) =>
       callback(permission === 'media' && wc === win?.webContents));

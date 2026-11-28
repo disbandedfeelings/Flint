@@ -4,12 +4,14 @@ import type { SecurityRuntime } from './security';
 import type { LocalData } from './data';
 import type { Agent } from './agent';
 import type { Scheduler } from './scheduler';
+import type { NotesStore } from './notes';
 
 export interface AppIpcDeps {
   runtime: SecurityRuntime;
   data: LocalData;
   agent: () => Agent | null;
   scheduler: () => Scheduler | null;
+  notes: NotesStore;
   win: () => BrowserWindow | null;
 }
 
@@ -19,7 +21,7 @@ export interface AppIpcDeps {
  * surface can be registered into a test registry and checked for duplicates.
  */
 export function registerAppIpc(registry: ChannelRegistry, deps: AppIpcDeps): void {
-  const { runtime, data, win } = deps;
+  const { runtime, data, notes, win } = deps;
   const trusted = (event: IpcMainInvokeEvent) => { if (event.sender !== win()?.webContents) throw new Error('Unauthorized IPC sender') };
   registry.handle('groq:models', async (event) => { trusted(event); return runtime.models() });
   registry.handle('agent:run', async (event, prompt, id) => {
@@ -36,4 +38,9 @@ export function registerAppIpc(registry: ChannelRegistry, deps: AppIpcDeps): voi
   registry.handle('workflows:save', async (event, wf) => { trusted(event); return data.saveWorkflow(wf) });
   registry.handle('workflows:delete', async (event, id) => { trusted(event); return data.deleteWorkflow(String(id)) });
   registry.handle('workflows:run', async (event, id) => { trusted(event); const scheduler = deps.scheduler(); if (!scheduler) throw new Error('Scheduler is still starting up'); return scheduler.run(String(id)) });
+  registry.handle('notes:list', async (event) => { trusted(event); return notes.list() });
+  registry.handle('notes:read', async (event, name) => { trusted(event); return notes.read(String(name)) });
+  registry.handle('notes:write', async (event, name, content) => { trusted(event); return notes.write(String(name), content) });
+  registry.handle('notes:delete', async (event, name) => { trusted(event); return notes.remove(String(name)) });
+  registry.handle('notes:rename', async (event, from, to) => { trusted(event); return notes.rename(String(from), String(to)) });
 }
