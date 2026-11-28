@@ -43,4 +43,6 @@ export function registerAppIpc(registry: ChannelRegistry, deps: AppIpcDeps): voi
   registry.handle('notes:write', async (event, name, content) => { trusted(event); return notes.write(String(name), content) });
   registry.handle('notes:delete', async (event, name) => { trusted(event); return notes.remove(String(name)) });
   registry.handle('notes:rename', async (event, from, to) => { trusted(event); return notes.rename(String(from), String(to)) });
+  registry.handle('notes:search', async (event, query) => { trusted(event); return notes.search(String(query)) });
+  registry.handle('notes:backlinks', async (event, name) => { trusted(event); return notes.backlinks(String(name)) });
 }

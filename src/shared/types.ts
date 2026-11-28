@@ -44,6 +44,7 @@ export interface KeyStatus {
 export interface UndoInfo { id: string; count: number; at: string | null }
 export interface NoteMeta { name: string; path: string; size: number; modified: string; tags: string[] }
 export interface NoteContent extends NoteMeta { content: string }
+export interface NoteSearchHit { name: string; snippet: string }
 export interface FlintAPI {
   getConfig(): Promise<{ model: string; permissionMode: PermissionMode; fullTrust: boolean; autoLaunch: boolean }>;
   setApiKey(key: string): Promise<{ hasKey: boolean; keyHint: string; backend: string }>;
@@ -88,4 +89,6 @@ export interface FlintAPI {
   writeNote(name: string, content: string): Promise<void>;
   deleteNote(name: string): Promise<void>;
   renameNote(from: string, to: string): Promise<void>;
+  searchNotes(query: string): Promise<NoteSearchHit[]>;
+  noteBacklinks(name: string): Promise<string[]>;
 }
