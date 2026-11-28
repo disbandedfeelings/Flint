@@ -39,7 +39,12 @@ export const INVOKE_CHANNELS = [
   'audit:list',
   'desktop:screenshot',
   'voice:record-transcribe',
-  'window:state'
+  'window:state',
+  'notes:list',
+  'notes:read',
+  'notes:write',
+  'notes:delete',
+  'notes:rename'
 ] as const;
 
 export type InvokeChannel = typeof INVOKE_CHANNELS[number];

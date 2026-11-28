@@ -42,6 +42,8 @@ export interface KeyStatus {
   error?: string;
 }
 export interface UndoInfo { id: string; count: number; at: string | null }
+export interface NoteMeta { name: string; path: string; size: number; modified: string; tags: string[] }
+export interface NoteContent extends NoteMeta { content: string }
 export interface FlintAPI {
   getConfig(): Promise<{ model: string; permissionMode: PermissionMode; fullTrust: boolean; autoLaunch: boolean }>;
   setApiKey(key: string): Promise<{ hasKey: boolean; keyHint: string; backend: string }>;
@@ -81,4 +83,9 @@ export interface FlintAPI {
   recordAndTranscribe(audio: Uint8Array): Promise<string>;
   setWindowState(state: { width: number; height: number; x?: number; y?: number; maximized?: boolean }): Promise<void>;
   onKillHotkey(callback: () => void): () => void;
+  listNotes(): Promise<NoteMeta[]>;
+  readNote(name: string): Promise<NoteContent>;
+  writeNote(name: string, content: string): Promise<void>;
+  deleteNote(name: string): Promise<void>;
+  renameNote(from: string, to: string): Promise<void>;
 }
