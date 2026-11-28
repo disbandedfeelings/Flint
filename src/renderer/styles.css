@@ -249,3 +249,11 @@ h2{font-size:var(--fs-3xl)}
 .md table{border-collapse:collapse;margin:var(--s2) 0;font-size:var(--fs-sm)}
 .md th,.md td{border:1px solid var(--ln);padding:var(--s1) var(--s2);text-align:left}
 .md hr{border:0;border-top:1px solid var(--ln);margin:var(--s3) 0}
+
+/* empty states — icon, title, hint, optional action */
+.empty{display:flex;flex-direction:column;align-items:center;gap:var(--s2);padding:var(--s12) var(--s6);text-align:center;color:var(--dim)}
+.empty .eic{width:44px;height:44px;border-radius:var(--r-md);border:1px solid var(--ln);display:grid;place-items:center;color:var(--am);background:var(--gl);margin-bottom:var(--s1)}
+.empty .eic svg{width:20px;height:20px}
+.empty b{color:var(--ink);font-weight:500;font-size:var(--fs-md)}
+.empty small{max-width:42ch;font-size:var(--fs-sm)}
+.empty .btn{margin-top:var(--s2)}
