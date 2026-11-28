@@ -64,7 +64,7 @@ function setS(s){S.state=s;C.tsp=ST[s][0];C.tgl=ST[s][1];document.body.dataset.s
 
  if(s==='completed'){C.flash=1;clearTimeout(S.tm);S.tm=setTimeout(()=>S.state==='completed'&&setS('idle'),1700)}}
 const say=t=>{S.say=t;const e=$('#say');if(e)e.textContent=t};
-function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2200)}
+function toast(t,k){const e=$('#toast');e.textContent=t;e.className='on'+(k?' '+k:'');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2200)}
 const rh=()=>S.view==='history'&&R('history');
 function hist(c,x,s){const e={t:hm(),c,x,s};S.hist.unshift(e);rh();return e}
 function job(cat,x,ms,fn){if(S.busy)return toast(BUSY);S.busy=1;const e=hist(cat,x,'Pending');setS('executing');

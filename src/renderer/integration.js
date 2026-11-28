@@ -5,7 +5,7 @@
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const state = { folder: null, journal: null, preview: null, chats: [], workflows: [], info: null, processes: [], audit: [], undo: null, af: '' };
   let cfg = { model: 'llama-3.3-70b-versatile', permissionMode: 'ask-risky', fullTrust: false, autoLaunch: false };
-  const notify = e => toast(cleanIpcError(e));
+  const notify = e => toast(cleanIpcError(e), 'bad');
 
   function cleanIpcError(e) {
     let m = e && (e.message || e.reason) ? String(e.message || e.reason) : String(e || 'Request failed');
@@ -254,10 +254,10 @@
         case 'tagfilter': { notesState.query = b.dataset.value; R('notes'); break; }
         case 'openvault': { await api.revealNotesVault(); break; }
         case 'todaynote': { const n = await api.openTodayNote(); await loadNotes(); await openNote(n.name); toast('Daily note ready'); break; }
-        case 'newnote': { let name = prompt('Note name (must end in .md)', 'Untitled.md'); if (!name) return; if (!/\.md$/i.test(name)) name += '.md'; await api.writeNote(name, '# ' + name.replace(/\.md$/i, '') + '\n\n'); await loadNotes(); await openNote(name); toast('Note created'); break; }
+        case 'newnote': { let name = prompt('Note name (must end in .md)', 'Untitled.md'); if (!name) return; if (!/\.md$/i.test(name)) name += '.md'; await api.writeNote(name, '# ' + name.replace(/\.md$/i, '') + '\n\n'); await loadNotes(); await openNote(name); toast('Note created','ok'); break; }
         case 'notepreview': notesState.preview = !notesState.preview; R('notes'); break;
-        case 'savenote': if (!notesState.current) break; await api.writeNote(notesState.current, notesState.draft); notesState.preview = false; notesState.dirty = false; await loadNotes(); await openNote(notesState.current).catch(() => { }); toast('Note saved'); break;
-        case 'renamenote': { if (!notesState.current) break; const name = prompt('Rename note to', notesState.current); if (!name || name === notesState.current) return; if (!/\.md$/i.test(name)) name += '.md'; await api.renameNote(notesState.current, name); notesState.current = name; await loadNotes(); toast('Note renamed'); break; }
+        case 'savenote': if (!notesState.current) break; await api.writeNote(notesState.current, notesState.draft); notesState.preview = false; notesState.dirty = false; await loadNotes(); await openNote(notesState.current).catch(() => { }); toast('Note saved','ok'); break;
+        case 'renamenote': { if (!notesState.current) break; const name = prompt('Rename note to', notesState.current); if (!name || name === notesState.current) return; if (!/\.md$/i.test(name)) name += '.md'; await api.renameNote(notesState.current, name); notesState.current = name; await loadNotes(); toast('Note renamed','ok'); break; }
         case 'afilter': state.af = b.dataset.v; R('history'); break;
         case 'approve': case 'deny': {
           const rid = b.dataset.run;

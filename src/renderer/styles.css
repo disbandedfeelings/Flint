@@ -329,3 +329,7 @@ input[type=checkbox]{accent-color:var(--am);width:16px;height:16px;cursor:pointe
 .krow:last-of-type{border-bottom:0}
 .krow span{color:var(--dim)}
 .krow .keys{display:flex;gap:var(--s2);flex:none}
+
+/* toast variants */
+#toast.ok{border-color:rgba(168,217,143,.4);color:var(--ok)}
+#toast.bad{border-color:rgba(255,107,107,.45);color:var(--bad)}
