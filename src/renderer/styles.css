@@ -122,7 +122,9 @@ h2{font-weight:300;font-size:var(--fs-2xl);letter-spacing:-.04em;line-height:1.1
 .btn:disabled{opacity:.45;cursor:default;transform:none!important}
 .btn.p{background:linear-gradient(180deg,#ffcf8d,#ff9e3e);border-color:transparent;font-weight:500;box-shadow:0 10px 26px -12px rgba(255,150,50,.9),inset 0 1px 0 rgba(255,255,255,.55)}
 .btn.p:hover{background:linear-gradient(180deg,#ffd9a2,#ffab52);color:#1a1006}
-.chip{background:rgba(255,255,255,.03)}.chip.on{background:rgba(255,184,92,.1);box-shadow:0 0 20px -8px rgba(255,150,60,.8)}
+.chip{background:rgba(255,255,255,.03);transition:background .2s,border-color .2s,color .2s,box-shadow .2s}
+.chip:hover{border-color:rgba(255,184,92,.35);color:var(--ink)}
+.chip.on{background:rgba(255,184,92,.1);box-shadow:0 0 20px -8px rgba(255,150,60,.8)}
 .ic{border-radius:var(--r-sm);background:linear-gradient(145deg,rgba(255,184,92,.18),rgba(255,255,255,.02))}
 .tg.on{background:rgba(255,184,92,.14);box-shadow:0 0 14px -3px rgba(255,184,92,.8)}
 svg.sk{filter:drop-shadow(0 0 6px rgba(255,184,92,.55))}
