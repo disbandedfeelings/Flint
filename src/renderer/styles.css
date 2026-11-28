@@ -192,7 +192,8 @@ svg.sk{filter:drop-shadow(0 0 6px rgba(255,184,92,.55))}
 #cmd.open .cxi,#cmd.live .cxi{opacity:1;padding:var(--s5) var(--s6) var(--s2);overflow:auto}
 .cs{display:flex;align-items:center;gap:var(--s2);font-size:var(--fs-md);color:var(--am);margin-bottom:var(--s2)}.cs .ko{width:12px;height:12px}
 #cmd.live .cs .ko{animation:pl 1.2s infinite}.cs .th{opacity:0;transition:opacity .3s}body[data-s=thinking] .cs .th{opacity:1}
-.pm{padding:var(--s2) var(--s4);border-radius:var(--r-md);font-size:var(--fs-md);max-width:86%;width:fit-content;margin:var(--s2) 0;background:rgba(255,255,255,.06)}.pm.u{margin-left:auto;background:rgba(255,184,92,.14)}
+.pm{padding:var(--s2) var(--s4);border-radius:var(--r-md) var(--r-md) var(--r-md) var(--r-xs);font-size:var(--fs-md);max-width:86%;width:fit-content;margin:var(--s2) 0;background:rgba(255,255,255,.06);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pm.u{margin-left:auto;border-radius:var(--r-md) var(--r-md) var(--r-xs) var(--r-md);background:rgba(255,184,92,.14)}
 #sg{margin:var(--s2) 0}#sg button{padding:var(--s2) var(--s4);transition:transform .3s var(--spr),color .2s,border-color .2s}
 #sg button:hover{transform:translateY(-1px)}
 #crc{margin-top:var(--s2);padding:var(--s2) 0 var(--s1);border-top:1px solid var(--ln);display:flex;flex-direction:column;gap:var(--s1);font-size:var(--fs-sm);color:var(--dim)}
