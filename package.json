@@ -11,7 +11,10 @@
     "start": "npm run build && electron .",
     "test": "npm run build && node --test dist/main/security.test.js dist/main/security-helpers.test.js dist/main/ipc-registry.test.js && powershell -NoProfile -ExecutionPolicy Bypass -File tests/smoke-main.ps1",
     "dist:win": "npm run build && electron-builder --win nsis portable",
-    "dist": "npm run build && electron-builder"
+    "dist": "npm run build && electron-builder",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "format": "prettier --write \"src/**/*.{ts,js}\" \"scripts/*.cjs\" \"*.md\"",
+    "format:check": "prettier --check \"src/**/*.{ts,js}\" \"scripts/*.cjs\""
   },
   "dependencies": {
     "systeminformation": "^5.27.11"
@@ -20,7 +23,8 @@
     "@types/node": "^22.15.30",
     "electron": "^36.4.0",
     "electron-builder": "^26.0.12",
-    "typescript": "^5.8.3"
+    "typescript": "^5.8.3",
+    "prettier": "^3.4.2"
   },
   "build": {
     "appId": "com.flint.aicenter",
