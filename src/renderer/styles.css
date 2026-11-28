@@ -55,6 +55,7 @@ h2{font-weight:500;font-size:var(--fs-xl);letter-spacing:-.02em}
 .row{display:flex;align-items:center;gap:var(--s4);padding:var(--s3) 0;border-bottom:1px solid var(--ln);min-height:var(--s10)}.row:last-child{border:0}
 .row>div{flex:1;min-width:0}.d,small{color:var(--dim);font-size:var(--fs-sm);display:block}.r{margin-left:auto;text-align:right}
 .btn{padding:var(--s2) var(--s3);border:1px solid var(--ln);border-radius:var(--r-xs);font-size:var(--fs-sm);transition:.2s;white-space:nowrap}
+.btn:disabled{opacity:.45;cursor:default}
 .btn:hover{border-color:rgba(255,184,92,.5);color:var(--am)}
 .btn.p{background:var(--am);border-color:var(--am);color:#1a1006}.btn.p:hover{color:#1a1006;filter:brightness(1.1)}
 .fl{display:flex;flex-wrap:wrap;gap:var(--s2);align-items:center}.ar{color:var(--dim)}
@@ -115,8 +116,10 @@ h2{font-weight:300;font-size:var(--fs-2xl);letter-spacing:-.04em;line-height:1.1
 .pn{position:relative;background:linear-gradient(160deg,rgba(255,244,225,.075),rgba(255,244,225,.012) 42%,rgba(8,8,10,.6));border:0;border-radius:var(--r-md);padding:var(--s5);box-shadow:var(--shd),inset 0 1px 0 rgba(255,236,205,.07);backdrop-filter:blur(24px) saturate(1.35)}
 .pn:before{content:"";position:absolute;inset:0;padding:1px;border-radius:inherit;background:linear-gradient(160deg,rgba(255,225,180,.5),rgba(255,225,180,.05) 38%,rgba(255,184,92,.18));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;pointer-events:none}
 .pn h3{margin-bottom:var(--s3)}.row{padding:var(--s3) 0}
-.btn{padding:var(--s2) var(--s4);border-radius:var(--r-xs);background:rgba(255,255,255,.03)}
+.btn{padding:var(--s2) var(--s4);border-radius:var(--r-xs);background:rgba(255,255,255,.03);transition:transform .18s var(--eas),background .2s,border-color .2s,color .2s}
 .btn:hover{background:rgba(255,184,92,.09);transform:translateY(-1px)}
+.btn:active{transform:translateY(0) scale(.97)}
+.btn:disabled{opacity:.45;cursor:default;transform:none!important}
 .btn.p{background:linear-gradient(180deg,#ffcf8d,#ff9e3e);border-color:transparent;font-weight:500;box-shadow:0 10px 26px -12px rgba(255,150,50,.9),inset 0 1px 0 rgba(255,255,255,.55)}
 .btn.p:hover{background:linear-gradient(180deg,#ffd9a2,#ffab52);color:#1a1006}
 .chip{background:rgba(255,255,255,.03)}.chip.on{background:rgba(255,184,92,.1);box-shadow:0 0 20px -8px rgba(255,150,60,.8)}
