@@ -1,5 +1,4 @@
 import { app, BrowserWindow, nativeImage, session } from 'electron';
-import path from 'node:path';
 import type { Tray } from 'electron';
 import { SecurityRuntime, registerIpc, primeHardwareCache } from './security';
 import { Agent } from './agent';
