@@ -233,7 +233,8 @@
         case 'savewf': { const name = prompt('Workflow name', S.editWorkflow?.name || 'New workflow'); if (!name) return; const id = await api.saveWorkflow({ id: S.editWorkflow?.id, name, prompts: S.wf || [], schedule: q('#wfschedule').value, enabled: true }); state.workflows = await api.getWorkflows(); S.editWorkflow = state.workflows.find(x => x.id === id); R('auto'); break; }
         case 'note': await openNote(b.dataset.name); break;
         case 'newnote': { let name = prompt('Note name (must end in .md)', 'Untitled.md'); if (!name) return; if (!/\.md$/i.test(name)) name += '.md'; await api.writeNote(name, '# ' + name.replace(/\.md$/i, '') + '\n\n'); await loadNotes(); await openNote(name); toast('Note created'); break; }
-        case 'savenote': if (!notesState.current) break; await api.writeNote(notesState.current, notesState.draft); await loadNotes(); toast('Note saved'); break;
+        case 'notepreview': notesState.preview = !notesState.preview; R('notes'); break;
+        case 'savenote': if (!notesState.current) break; await api.writeNote(notesState.current, notesState.draft); notesState.preview = false; await loadNotes(); await openNote(notesState.current).catch(() => { }); toast('Note saved'); break;
         case 'renamenote': { if (!notesState.current) break; const name = prompt('Rename note to', notesState.current); if (!name || name === notesState.current) return; if (!/\.md$/i.test(name)) name += '.md'; await api.renameNote(notesState.current, name); notesState.current = name; await loadNotes(); toast('Note renamed'); break; }
         case 'delnote': if (!notesState.current || !confirm('Move this note to the Recycle Bin?')) break; await api.deleteNote(notesState.current); notesState.current = null; notesState.draft = ''; await loadNotes(); toast('Note deleted'); break;
       }
@@ -241,7 +242,7 @@
   }, true);
 
 
-  const notesState = { list: [], current: null, draft: '', query: '' };
+  const notesState = { list: [], current: null, draft: '', query: '', preview: false, backlinks: [] };
   async function loadNotes() {
     notesState.list = await api.listNotes();
     if (notesState.current && !notesState.list.some(n => n.name === notesState.current)) { notesState.current = null; notesState.draft = ''; }
@@ -249,16 +250,47 @@
   }
   async function openNote(name) {
     const n = await api.readNote(name);
-    notesState.current = n.name; notesState.draft = n.content;
+    notesState.current = n.name; notesState.draft = n.content; notesState.preview = false;
+    notesState.backlinks = await api.noteBacklinks(n.name).catch(() => []);
     R('notes');
   }
+  function mdInline(t) {
+    return t
+      .replace(/`([^`]+)`/g, '<code>$1</code>')
+      .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+      .replace(/\*([^*\n]+)\*/g, '<em>$1</em>');
+  }
+  function renderNote(text) {
+    const link = (target, label) => {
+      const t = String(target).trim();
+      const tl = t.toLowerCase();
+      const hit = notesState.list.find(n => n.name.toLowerCase() === tl || n.name.toLowerCase() === tl + '.md' || n.name.toLowerCase().replace(/\.md$/i, '') === tl);
+      const name = hit ? hit.name : (/\.md$/i.test(t) ? t : t + '.md');
+      return `<button type="button" class="nvlink" data-action="note" data-name="${esc(name)}" style="color:var(--am);background:none;border:0;padding:0;font:inherit;text-decoration:underline;cursor:pointer">${esc(label || t)}</button>`;
+    };
+    const blocks = String(text).split(/\r?\n/);
+    let html = '', inList = false;
+    const closeList = () => { if (inList) { html += '</ul>'; inList = false; } };
+    for (const line of blocks) {
+      const l = line.trimEnd();
+      const wl = l.replace(/\[\[([^\]\n|]+?)(?:\|([^\]\n]+))?\]\]/g, (m, t, lab) => link(t, lab));
+      if (/^#{1,4}\s/.test(l)) { closeList(); const lv = l.match(/^#+/)[0].length; const tag = 'h' + Math.min(lv + 2, 6); html += `<${tag} style="margin:10px 0 4px">${mdInline(wl.replace(/^#+\s*/, ''))}</${tag}>`; }
+      else if (/^[-*]\s+/.test(l)) { if (!inList) { html += '<ul style="margin:4px 0;padding-left:20px">'; inList = true; } html += `<li>${mdInline(wl.replace(/^[-*]\s+/, ''))}</li>`; }
+      else if (/^>\s?/.test(l)) { closeList(); html += `<blockquote style="border-left:2px solid var(--ln);margin:6px 0;padding:2px 10px;color:var(--dim)">${mdInline(wl.replace(/^>\s?/, ''))}</blockquote>`; }
+      else if (!l.trim()) { closeList(); }
+      else { closeList(); html += `<p style="margin:4px 0">${mdInline(wl) || '&nbsp;'}</p>`; }
+    }
+    closeList();
+    return html;
+  }
+
   function drawNotes() {
     const needle = (notesState.query || '').toLowerCase();
     const list = notesState.list.filter(n => !needle || n.name.toLowerCase().includes(needle) || (n.tags || []).some(t => t.includes(needle)));
     return head('Notes', 'Plain markdown files in your Flint vault.', 'Local vault')
       + `<div class="fl" style="margin-bottom:12px"><button class="btn p" data-action="newnote">New note</button><input class="sb" id="notesq" placeholder="Filter notes" value="${esc(notesState.query)}" style="max-width:240px"></div>`
       + `<div class="two"><div class="pn" style="max-width:300px;align-self:start"><h3>Vault</h3>${list.map(n => `<div class="row" style="cursor:pointer" data-action="note" data-name="${esc(n.name)}"><div>${esc(n.name)}<small>${(n.tags || []).map(t => '#' + esc(t)).join(' ')}</small></div></div>`).join('') || '<small>No notes yet.</small>'}</div>`
-      + `<div class="pn"><h3>${esc(notesState.current || 'No note selected')}</h3>${notesState.current ? `<textarea id="notebody" spellcheck="false" style="width:100%;min-height:340px;background:#000;border:1px solid var(--ln);border-radius:8px;color:var(--ink);font:13px/1.6 ui-monospace,Consolas,monospace;padding:12px">${esc(notesState.draft)}</textarea><div class="fl" style="margin-top:10px"><button class="btn p" data-action="savenote">Save</button><button class="btn" data-action="renamenote">Rename</button><button class="btn" data-action="delnote">Delete</button></div>` : '<small>Select a note or create a new one.</small>'}</div></div>`;
+      + `<div class="pn"><h3>${esc(notesState.current || 'No note selected')}</h3>${notesState.current ? (notesState.preview ? `<div class="pn" style="background:#000;border:1px solid var(--ln);border-radius:8px;padding:14px;min-height:340px;font-size:14px;line-height:1.6">${renderNote(notesState.draft)}</div>` : `<textarea id="notebody" spellcheck="false" style="width:100%;min-height:340px;background:#000;border:1px solid var(--ln);border-radius:8px;color:var(--ink);font:13px/1.6 ui-monospace,Consolas,monospace;padding:12px">${esc(notesState.draft)}</textarea>`) + `<div class="fl" style="margin-top:10px"><button class="btn p" data-action="savenote">Save</button><button class="btn" data-action="notepreview">${notesState.preview ? 'Edit' : 'Preview'}</button><button class="btn" data-action="renamenote">Rename</button><button class="btn" data-action="delnote">Delete</button></div>${notesState.backlinks.length ? `<div class="pn" style="margin-top:12px"><h3>Backlinks</h3>${notesState.backlinks.map(b => `<div class="row" style="cursor:pointer" data-action="note" data-name="${esc(b)}"><div>${esc(b)}</div></div>`).join('')}</div>` : ''}` : '<small>Select a note or create a new one.</small>'}</div></div>`;
   }
 
   api.getConfig().then(x => { cfg = x; desktopConfig = x; G.model = x.model || G.model; mdl(); syncTrust(); }).catch(notify);
