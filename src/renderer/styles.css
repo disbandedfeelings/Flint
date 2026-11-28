@@ -62,7 +62,7 @@ h2{font-weight:500;font-size:var(--fs-xl);letter-spacing:-.02em}
 .chip{padding:var(--s2) var(--s3);border:1px solid var(--ln);border-radius:var(--r-pill);font-size:var(--fs-sm);color:var(--dim);transition:.2s}
 .chip.on{color:var(--am);border-color:rgba(255,184,92,.45)}.chip button{margin-left:var(--s1);color:var(--dim)}
 .st{list-style:none;padding:0}
-.st li{display:flex;gap:var(--s2);align-items:center;padding:var(--s2) 0;color:var(--dim);font-size:var(--fs-md);transition:color .3s}
+.st li{display:flex;gap:var(--s3);align-items:flex-start;padding:var(--s2) 0;color:var(--dim);font-size:var(--fs-md);transition:color .3s;line-height:1.5}
 .st li:before{content:"";width:7px;height:7px;border-radius:50%;border:1px solid var(--dim);flex:none;transition:.3s}
 .st li.on,.st li.done{color:var(--ink)}.st li.on:before{border-color:var(--am);background:var(--am);animation:pl 1s infinite}
 .st li.done:before{background:var(--ok);border-color:var(--ok)}
