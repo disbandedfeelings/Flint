@@ -9,7 +9,7 @@
   /* radii */
   --r-xs:8px;--r-sm:12px;--r-md:18px;--r-lg:24px;--r-xl:34px;--r-pill:999px;
   /* type scale */
-  --fs-xs:11px;--fs-sm:12.5px;--fs-md:14px;--fs-lg:17px;--fs-xl:22px;--fs-2xl:34px;
+  --fs-xs:11px;--fs-sm:12.5px;--fs-md:14px;--fs-lg:17px;--fs-xl:22px;--fs-2xl:34px;--fs-3xl:40px;--fs-display:clamp(36px,5.4vw,74px);
   /* motion */
   --eas:cubic-bezier(.2,.8,.2,1);--spr:cubic-bezier(.32,1.28,.5,1);
   --f:'Bricolage Grotesque',system-ui,sans-serif;--sw:204px}
