@@ -305,3 +305,8 @@ h2{font-size:var(--fs-3xl)}
 
 /* full-trust indicator wash */
 body.fulltrust #main:after{content:"";position:absolute;inset:0;pointer-events:none;z-index:1;background:radial-gradient(60% 40% at 50% 0%,rgba(255,150,60,.05),transparent 70%)}
+
+/* agent-state accent on the command island */
+body[data-s=listening] #cb{border-color:rgba(255,226,175,.35)}
+body[data-s=thinking] #cb{border-color:rgba(255,184,92,.4)}
+body[data-s=executing] #cb{border-color:rgba(255,184,92,.5)}
