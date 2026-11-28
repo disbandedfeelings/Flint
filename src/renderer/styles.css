@@ -348,3 +348,7 @@ pre:hover .cpb,.cpb:focus-visible{opacity:1}
 .noteprev ul{margin:var(--s1) 0 var(--s2);padding-left:var(--s5)}
 .noteprev code{font:var(--fs-sm) ui-monospace,Consolas,monospace;background:rgba(255,255,255,.06);border:1px solid var(--ln);border-radius:var(--r-xs);padding:0 var(--s1)}
 .noteprev blockquote{border-left:2px solid rgba(255,184,92,.4);margin:var(--s2) 0;padding:var(--s1) 0 var(--s1) var(--s3);color:var(--dim)}
+
+/* workflow builder steps */
+.wfstep{display:inline-flex;align-items:center;gap:var(--s2)}
+.wfstep b{font-weight:600;color:var(--am);font-size:var(--fs-xs)}
