@@ -5,6 +5,7 @@ import os from 'node:os';
 import { randomUUID } from 'node:crypto';
 import type { AgentEvent, GroqConnectionState, GroqTestResult, KeyStatus, PermissionMode, ToolCall, ToolName, ToolResult, UndoInfo } from '../shared/types';
 import type { ChannelRegistry } from './ipc-registry';
+import { searchFiles } from './search';
 
 export const MAX_OUTPUT = 64 * 1024;
 export const TOOL_TIMEOUT = 30_000;
@@ -363,35 +364,7 @@ export class SecurityRuntime {
       const query = typeof a.query === 'string' ? a.query.toLowerCase() : '';
       const minSize = Math.max(0, Number(a.minSize) || 0);
       if (!query && !minSize) throw new Error('Provide a query, a minSize, or both');
-      const matches: string[] = [];
-      let visited = 0, bytesVisited = 0;
-      const deadline = Date.now() + 100_000;
-      const skip = new Set(['node_modules', '.git', 'AppData', '$Recycle.Bin', 'System Volume Information', 'Windows']);
-      const walk = async (dir: string, depth: number): Promise<void> => {
-        if (visited >= 100_000 || matches.length >= 500 || Date.now() > deadline || depth > 20) return;
-        let entries: any[] = [];
-        try { entries = await fs.readdir(dir, { withFileTypes: true }); } catch { return; }
-        for (const e of entries) {
-          if (visited++ >= 100_000 || matches.length >= 500 || Date.now() > deadline) return;
-          const p = path.join(dir, e.name);
-          if (e.isDirectory()) {
-            if (!e.name.startsWith('.') && !skip.has(e.name)) await walk(p, depth + 1);
-            continue;
-          }
-          if (!e.isFile()) continue;
-          if (minSize) {
-            try { const st = await fs.stat(p); if (st.size >= minSize) { matches.push(`${p} (${st.size} bytes)`); bytesVisited += st.size; } } catch { }
-          }
-          if (query) {
-            if (e.name.toLowerCase().includes(query)) matches.push(p);
-            else if (!minSize && /\.(txt|md|log|json|csv|py|js|ts|html)$/i.test(e.name)) {
-              try { if ((await fs.readFile(p, 'utf8')).toLowerCase().includes(query)) matches.push(p + ' (content)'); } catch { }
-            }
-          }
-        }
-      };
-      await walk(root, 0);
-      return { results: matches, visited, bytesVisited, capped: visited >= 100_000 || matches.length >= 500 || Date.now() > deadline };
+      return await searchFiles(root, query, minSize);
     }
     if (name === 'write_file' || name === 'append_file') {
       const p = resolveToolPath(str(a, 'path'));
