@@ -302,3 +302,6 @@ h2{font-size:var(--fs-3xl)}
 
 /* flex helper variants */
 .fl.g2{gap:var(--s4)}.fl.g3{gap:var(--s5)}.fl.ae{align-items:flex-end}
+
+/* full-trust indicator wash */
+body.fulltrust #main:after{content:"";position:absolute;inset:0;pointer-events:none;z-index:1;background:radial-gradient(60% 40% at 50% 0%,rgba(255,150,60,.05),transparent 70%)}
