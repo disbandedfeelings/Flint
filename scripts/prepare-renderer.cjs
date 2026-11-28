@@ -10,6 +10,8 @@ html = html.replace(viewport, `${csp}\n${viewport}`);
 html = html.replace(/<link\s+rel="preconnect"\s+href="https:\/\/fonts\.(?:googleapis|gstatic)\.com"[^>]*>\s*/gi, '');
 html = html.replace(/<link\s+href="https:\/\/fonts\.googleapis\.com\/[^>]*\s+rel="stylesheet"\s*\/?>\s*/gi, '');
 html = html.replace(/<script\s+src="(?:\.\/)?(?:desktop|integration)\.js"\s*><\/script>\s*/gi, '');
+const cssFrom = path.resolve('src/renderer/styles.css'), cssTo = path.resolve('dist/renderer/styles.css');
+if (fs.existsSync(cssFrom)) fs.copyFileSync(cssFrom, cssTo);
 fs.writeFileSync(to, html, 'utf8');
 process.exit(0); /* Legacy prototype patches below are intentionally not executed.
 html = html.replace('<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>\n<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,300;12..96,500;12..96,700&display=swap" rel="stylesheet">', '');
