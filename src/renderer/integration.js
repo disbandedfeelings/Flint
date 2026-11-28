@@ -3,7 +3,7 @@
   const api = window.flint; if (!api) return;
   const q = s => document.querySelector(s);
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const state = { folder: null, journal: null, preview: null, chats: [], workflows: [], info: null, processes: [], audit: [], undo: null };
+  const state = { folder: null, journal: null, preview: null, chats: [], workflows: [], info: null, processes: [], audit: [], undo: null, af: '' };
   let cfg = { model: 'llama-3.3-70b-versatile', permissionMode: 'ask-risky', fullTrust: false, autoLaunch: false };
   const notify = e => toast(cleanIpcError(e));
 
@@ -132,7 +132,12 @@
     return head('File Manager', esc(root || 'Downloads'), 'Real files') + (root ? `<div class="pn" style="margin-bottom:14px;padding:var(--s3) var(--s4);display:flex;align-items:center;gap:var(--s2)"><svg viewBox="0 0 24 24" style="width:15px;height:15px;color:var(--am)"><path d="M3 6h7l2 2h9v11H3z"/></svg><code style="font-size:var(--fs-sm);color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(root)}</code><span class="sp"></span><button class="btn" data-action="up">Up</button></div>` : '') + `<div class="fl" style="margin-bottom:14px"><button class="btn" data-action="pick">Choose folder</button><button class="btn p" data-action="preview">Organize by type · Preview</button>${state.journal ? '<button class="btn" data-action="undo">Undo last organize</button>' : ''}</div>${state.preview ? `<div class="pn"><h3>Preview · ${state.preview.length} files</h3>${state.preview.slice(0, 150).map(x => `<div class="row"><div>${esc(x.name)}</div><small>${esc(x.category)}</small></div>`).join('')}<div class="fl" style="margin-top:14px"><button class="btn p" data-action="apply">Apply moves</button><button class="btn" data-action="cancel">Cancel</button></div></div>` : ''}<div class="pn">${(S.files || []).map(x => `<div class="row"><span class="ic" style="color:${extColor(x.name)};border-color:${extColor(x.name)}55">${esc((x.name || '').split('.').pop().slice(0,4).toUpperCase())}</span><div>${esc(x.name)}<small>${esc(x.type)}</small></div><small>${bytes(x.size)}</small></div>`).join('') || `<div class="empty">${eic('M7 3h7l4 4v14H7zM14 3v4h4')}<b>Folder is empty</b><small>No files in this folder, or pick a different one.</small></div>`}</div>`;
   }
   function drawActivity() {
-    return head('Activity History', 'Append-only tool audit log.', 'Audit log') + `<input class="sb" id="auditq" placeholder="Search activity"><div class="pn">${state.audit.map(x => `<div class="e"><div>${esc(x.tool)} · ${esc(JSON.stringify(x.arguments || {}).slice(0, 240))}</div><small>${esc(x.timestamp)} · exit ${x.exitCode ?? '—'} · ${x.durationMs || 0} ms · ${esc(String(x.result?.output || '').slice(0, 160))}</small></div>`).join('') || '<small>No activity yet.</small>'}</div>`;
+    const tools = [...new Set(state.audit.map(x => x.tool).filter(Boolean))].slice(0, 8);
+    const rows = state.audit.filter(x => !state.af || x.tool === state.af);
+    return head('Activity History', 'Append-only tool audit log.', 'Audit log')
+      + `<input class="sb" id="auditq" placeholder="Search activity">`
+      + (tools.length ? `<div class="fl" style="margin-bottom:14px">${[['', 'All'], ...tools.map(t => [t, t])].map(([v, l]) => `<button class="chip ${state.af === v ? 'on' : ''}" data-action="afilter" data-v="${esc(v)}">${esc(l)}</button>`).join('')}</div>` : '')
+      + `<div class="pn">${rows.map(x => `<div class="e"><div>${esc(x.tool)} · ${esc(JSON.stringify(x.arguments || {}).slice(0, 240))}</div><small>${esc(x.timestamp)} · exit ${x.exitCode ?? '—'} · ${x.durationMs || 0} ms · ${esc(String(x.result?.output || '').slice(0, 160))}</small></div>`).join('') || '<small>No activity yet.</small>'}</div>`;
   }
   function drawControl() {
     return head('Computer Control', 'Live desktop screenshot and execution events.', 'Real desktop') + `<div class="two"><div class="pn"><h3>Desktop screenshot</h3><div class="scr" id="screenshot-preview">Loading…</div><button class="btn" data-action="screenshot">Refresh</button></div><div class="pn"><h3>Execution panel</h3><ul class="st">${(S.ex || []).map(x => `<li class="${x.s === 2 ? 'done' : 'on'}">${esc(type(x) === 'string' ? x : (x.text || x.x || 'Working'))}</li>`).join('') || '<li>Idle. Send a command to see real execution steps.</li>'}</ul><button class="btn" data-action="stop">Stop current run</button></div></div>`;
@@ -253,6 +258,7 @@
         case 'notepreview': notesState.preview = !notesState.preview; R('notes'); break;
         case 'savenote': if (!notesState.current) break; await api.writeNote(notesState.current, notesState.draft); notesState.preview = false; notesState.dirty = false; await loadNotes(); await openNote(notesState.current).catch(() => { }); toast('Note saved'); break;
         case 'renamenote': { if (!notesState.current) break; const name = prompt('Rename note to', notesState.current); if (!name || name === notesState.current) return; if (!/\.md$/i.test(name)) name += '.md'; await api.renameNote(notesState.current, name); notesState.current = name; await loadNotes(); toast('Note renamed'); break; }
+        case 'afilter': state.af = b.dataset.v; R('history'); break;
         case 'approve': case 'deny': {
           const rid = b.dataset.run;
           for (const mm of S.msgs) if (mm.approval && String(mm.approval.runId) === String(rid)) mm.approval = null;
