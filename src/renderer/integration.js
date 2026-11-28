@@ -239,6 +239,14 @@
         case 'notepreview': notesState.preview = !notesState.preview; R('notes'); break;
         case 'savenote': if (!notesState.current) break; await api.writeNote(notesState.current, notesState.draft); notesState.preview = false; await loadNotes(); await openNote(notesState.current).catch(() => { }); toast('Note saved'); break;
         case 'renamenote': { if (!notesState.current) break; const name = prompt('Rename note to', notesState.current); if (!name || name === notesState.current) return; if (!/\.md$/i.test(name)) name += '.md'; await api.renameNote(notesState.current, name); notesState.current = name; await loadNotes(); toast('Note renamed'); break; }
+        case 'approve': case 'deny': {
+          const rid = b.dataset.run;
+          for (const mm of S.msgs) if (mm.approval && String(mm.approval.runId) === String(rid)) mm.approval = null;
+          await api.approve(rid, b.dataset.action === 'approve');
+          S.msgs.forEach(mm => drawM(mm));
+          toast(b.dataset.action === 'approve' ? 'Approved' : 'Denied');
+          break;
+        }
         case 'delnote': if (!notesState.current || !confirm('Move this note to the Recycle Bin?')) break; await api.deleteNote(notesState.current); notesState.current = null; notesState.draft = ''; await loadNotes(); toast('Note deleted'); break;
       }
     })().catch(notify);
@@ -307,8 +315,7 @@
   api.onAgentEvent(ev => {
     const m = S.msgs.find(x => x.runId === ev.runId) || S.msgs[S.msgs.length - 1];
     if (ev.type === 'approval') {
-      const ok = confirm((ev.text || 'Approve this operation?') + '\n\nOK = Approve; Cancel = Reject');
-      api.approve(ev.runId, ok).catch(() => { });
+      if (m && m.c === 'k') { m.approval = { runId: ev.runId, text: ev.text || 'Approve this operation?' }; drawM(m); }
       return;
     }
     if (!m || m.c !== 'k') return;
