@@ -245,7 +245,7 @@
   }, true);
 
 
-  const notesState = { list: [], current: null, draft: '', query: '', preview: false, backlinks: [] };
+  const notesState = { list: [], current: null, draft: '', query: '', preview: false, backlinks: [], modified: '' };
   async function loadNotes() {
     notesState.list = await api.listNotes();
     if (notesState.current && !notesState.list.some(n => n.name === notesState.current)) { notesState.current = null; notesState.draft = ''; }
@@ -253,7 +253,7 @@
   }
   async function openNote(name) {
     const n = await api.readNote(name);
-    notesState.current = n.name; notesState.draft = n.content; notesState.preview = false;
+    notesState.current = n.name; notesState.draft = n.content; notesState.preview = false; notesState.modified = n.modified || '';
     notesState.backlinks = await api.noteBacklinks(n.name).catch(() => []);
     R('notes');
   }
@@ -294,7 +294,7 @@
     return head('Notes', 'Plain markdown files in your Flint vault.', 'Local vault')
       + `<div class="fl" style="margin-bottom:12px"><button class="btn p" data-action="newnote">New note</button><button class="btn" data-action="todaynote">Today</button><button class="btn" data-action="openvault">Open vault</button><input class="sb" id="notesq" placeholder="Filter notes" value="${esc(notesState.query)}" style="max-width:240px"></div>`
       + `<div class="two"><div class="pn" style="max-width:300px;align-self:start"><h3>Vault</h3>${list.map(n => `<div class="row" style="cursor:pointer" data-action="note" data-name="${esc(n.name)}"><div>${esc(n.name)}<small>${(n.tags || []).map(t => '#' + esc(t)).join(' ')}</small></div></div>`).join('') || '<small>No notes yet.</small>'}</div>`
-      + `<div class="pn"><h3>${esc(notesState.current || 'No note selected')}</h3>${notesState.current ? (notesState.preview ? `<div class="pn" style="background:#000;border:1px solid var(--ln);border-radius:8px;padding:14px;min-height:340px;font-size:14px;line-height:1.6">${renderNote(notesState.draft)}</div>` : `<textarea id="notebody" spellcheck="false" style="width:100%;min-height:340px;background:#000;border:1px solid var(--ln);border-radius:8px;color:var(--ink);font:13px/1.6 ui-monospace,Consolas,monospace;padding:12px">${esc(notesState.draft)}</textarea>`) + `<div class="fl" style="margin-top:10px"><button class="btn p" data-action="savenote">Save</button><button class="btn" data-action="notepreview">${notesState.preview ? 'Edit' : 'Preview'}</button><button class="btn" data-action="renamenote">Rename</button><button class="btn" data-action="delnote">Delete</button></div>${notesState.backlinks.length ? `<div class="pn" style="margin-top:12px"><h3>Backlinks</h3>${notesState.backlinks.map(b => `<div class="row" style="cursor:pointer" data-action="note" data-name="${esc(b)}"><div>${esc(b)}</div></div>`).join('')}</div>` : ''}` : '<small>Select a note or create a new one.</small>'}</div></div>`;
+      + `<div class="pn"><h3>${esc(notesState.current || 'No note selected')}</h3>${notesState.current ? `<small>${notesState.draft.trim() ? notesState.draft.trim().split(/\s+/).length + ' words' : 'empty'}${notesState.modified ? ' · edited ' + esc(new Date(notesState.modified).toLocaleString()) : ''}</small>` : ''}${notesState.current ? (notesState.preview ? `<div class="pn" style="background:#000;border:1px solid var(--ln);border-radius:8px;padding:14px;min-height:340px;font-size:14px;line-height:1.6">${renderNote(notesState.draft)}</div>` : `<textarea id="notebody" spellcheck="false" style="width:100%;min-height:340px;background:#000;border:1px solid var(--ln);border-radius:8px;color:var(--ink);font:13px/1.6 ui-monospace,Consolas,monospace;padding:12px">${esc(notesState.draft)}</textarea>`) + `<div class="fl" style="margin-top:10px"><button class="btn p" data-action="savenote">Save</button><button class="btn" data-action="notepreview">${notesState.preview ? 'Edit' : 'Preview'}</button><button class="btn" data-action="renamenote">Rename</button><button class="btn" data-action="delnote">Delete</button></div>${notesState.backlinks.length ? `<div class="pn" style="margin-top:12px"><h3>Backlinks</h3>${notesState.backlinks.map(b => `<div class="row" style="cursor:pointer" data-action="note" data-name="${esc(b)}"><div>${esc(b)}</div></div>`).join('')}</div>` : ''}` : '<small>Select a note or create a new one.</small>'}</div></div>`;
   }
 
   if (api.onNotesChanged) api.onNotesChanged(() => { if (S.view === 'notes') loadNotes().catch(() => { }); });
