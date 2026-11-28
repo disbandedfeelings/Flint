@@ -9,6 +9,7 @@ import { searchFiles } from './search';
 import { categorizeFile } from './organize';
 import { prepareCodeFile } from './code-runner';
 import { appendJournalEntry, latestJournalEntry, readJournal, removeJournalEntry } from './journal';
+import { readJsonFile, writeJsonAtomic } from './json-store';
 
 export const MAX_OUTPUT = 64 * 1024;
 export const TOOL_TIMEOUT = 30_000;
@@ -134,14 +135,11 @@ export class SecurityRuntime {
     try { const d = JSON.parse(await fs.readFile(this.storePath, 'utf8')); if (['ask-every-time', 'ask-risky', 'full-trust'].includes(d.permissionMode)) this.mode = d.permissionMode; this.fullTrust = d.fullTrust === true; if (this.mode === 'full-trust' && !this.fullTrust) this.mode = 'ask-risky'; } catch { }
     this.lastGroq = await this.readLastGroqState();
   }
-  private async readStore(): Promise<any> { try { return JSON.parse(await fs.readFile(this.storePath, 'utf8')); } catch { return {}; } }
+  private async readStore(): Promise<any> { return readJsonFile(this.storePath, {}); }
   private async persist(patch: Record<string, unknown>) {
     const run = async () => {
       const old = await this.readStore();
-      await fs.mkdir(path.dirname(this.storePath), { recursive: true });
-      const temp = `${this.storePath}.${process.pid}.tmp`;
-      await fs.writeFile(temp, JSON.stringify({ ...old, ...patch }, null, 2), 'utf8');
-      await fs.rename(temp, this.storePath);
+      await writeJsonAtomic(this.storePath, { ...old, ...patch });
     };
     const next = this.persistQueue.then(run, run);
     this.persistQueue = next.catch(() => { });
