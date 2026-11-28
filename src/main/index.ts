@@ -7,6 +7,7 @@ import { Scheduler } from './scheduler';
 import { ChannelRegistry } from './ipc-registry';
 import { registerAppIpc } from './app-ipc';
 import type { Tray } from 'electron';
+import { fatalStartup, installCrashLogging } from './crashlog';
 import { createMainWindow } from './window';
 import { APP_ICON_DATA_URL, isDarwin, registerKillHotkey, setupTray, unregisterHotkeys } from './tray';
 import { INVOKE_CHANNELS } from '../shared/channels';
@@ -38,8 +39,7 @@ if(!gotLock){app.quit()}else{
  const icon=nativeImage.createFromDataURL(APP_ICON_DATA_URL);
  const appNames=async():Promise<string[]>=>{if(process.platform!=='win32')return[];const {execFile}=require('node:child_process');return new Promise(resolve=>execFile('powershell.exe',['-NoProfile','-Command','(Get-StartApps | Select-Object -ExpandProperty Name) -join ", "'],{timeout:10000},(e:any,out:string)=>resolve(e?[]:out.split(/,\s*/).filter(Boolean))))};
  app.on('second-instance',()=>show());
- process.on('uncaughtException',err=>{const line=`[${new Date().toISOString()}] uncaughtException: ${err?.stack||err}\n`;try{require('node:fs').appendFileSync(path.join(app.getPath('userData'),'crash.log'),line)}catch{}console.error(line)});
- process.on('unhandledRejection',err=>{const line=`[${new Date().toISOString()}] unhandledRejection: ${err instanceof Error?err.stack:String(err)}\n`;try{require('node:fs').appendFileSync(path.join(app.getPath('userData'),'crash.log'),line)}catch{}console.error(line)});
+ installCrashLogging();
  app.whenReady().then(async()=>{
   await runtime.init();
   void primeHardwareCache();
@@ -57,5 +57,5 @@ if(!gotLock){app.quit()}else{
   registerKillHotkey(()=>{void agent?.stop()},()=>win?.webContents.send('kill-hotkey'));
   app.on('before-quit',event=>{if(!quitRequested){event.preventDefault();quitRequested=true;scheduler?.stop();unregisterHotkeys();tray?.destroy();void agent?.stop().finally(()=>app.quit())}});
   app.on('window-all-closed',()=>{if(!isDarwin()&&quitRequested)app.quit()});
- }).catch(err=>{const line=`[${new Date().toISOString()}] startup failed: ${err?.stack||err}\n`;try{require('node:fs').appendFileSync(path.join(app.getPath('userData'),'crash.log'),line)}catch{}console.error(line);app.exit(1);});
+ }).catch(fatalStartup);
 }
