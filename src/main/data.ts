@@ -4,7 +4,8 @@ import { randomUUID } from 'node:crypto';
 import { readJsonFile, writeJsonAtomic } from './json-store';
 
 export class LocalData {
-  private readonly file = path.join(app.getPath('userData'), 'data.json');
+  private readonly file: string;
+  constructor(file?: string) { this.file = file || path.join(app.getPath('userData'), 'data.json'); }
   private queue: Promise<unknown> = Promise.resolve();
   async load(): Promise<any> { return readJsonFile(this.file, { chats: [], workflows: [] }); }
   private async update(fn: (data: any) => void) { this.queue = this.queue.then(async () => { const data = await this.load(); fn(data); await writeJsonAtomic(this.file, data); }); return this.queue; }
