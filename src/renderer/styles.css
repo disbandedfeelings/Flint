@@ -312,3 +312,6 @@ body.fulltrust #main:after{content:"";position:absolute;inset:0;pointer-events:n
 body[data-s=listening] #cb{border-color:rgba(255,226,175,.35)}
 body[data-s=thinking] #cb{border-color:rgba(255,184,92,.4)}
 body[data-s=executing] #cb{border-color:rgba(255,184,92,.5)}
+
+/* native checkboxes */
+input[type=checkbox]{accent-color:var(--am);width:16px;height:16px;cursor:pointer}
