@@ -98,7 +98,7 @@
   }
 
   function drawApps() {
-    return head('Applications', 'Installed applications and current running state.', 'Start Menu apps') + `<input class="sb" id="q" value="${esc(S.q)}" placeholder="Search applications"><div class="g3">${(S.apps || []).filter(a => a.n.toLowerCase().includes((S.q || '').toLowerCase())).map(a => `<div class="pn ap"><div class="ic">${esc(a.n[0])}</div><div>${esc(a.n)}<small>${a.running ? 'Running' : 'Not running'}</small></div><button class="btn" data-action="app" data-name="${esc(a.n)}" data-running="${a.running}">${a.running ? 'Close' : 'Open'}</button></div>`).join('') || '<small>No matching installed applications.</small>'}</div>`;
+    return head('Applications', 'Installed applications and current running state.', 'Start Menu apps') + `<input class="sb" id="q" value="${esc(S.q)}" placeholder="Search applications"><div class="g3">${(S.apps || []).filter(a => a.n.toLowerCase().includes((S.q || '').toLowerCase())).map(a => `<div class="pn ap"><div class="ic">${esc(a.n[0])}</div><div>${esc(a.n)}<small>${a.running ? 'Running' : 'Not running'}</small></div><button class="btn" data-action="app" data-name="${esc(a.n)}" data-running="${a.running}">${a.running ? 'Close' : 'Open'}</button></div>`).join('') || `<div class="empty">${eic('M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z')}<b>No apps found</b><small>Try a different search, or check that the app is installed.</small></div>`}</div>`;
   }
   function drawMonitor() {
     const x = S.info;
