@@ -196,7 +196,10 @@ svg.sk{filter:drop-shadow(0 0 6px rgba(255,184,92,.55))}
 #sg{margin:var(--s2) 0}#sg button{padding:var(--s2) var(--s3)}
 #crc{margin-top:var(--s2);padding:var(--s2) 0 var(--s2);border-top:1px solid var(--ln);display:flex;flex-direction:column;gap:3px;font-size:var(--fs-sm);color:var(--dim)}#crc b{color:var(--am);font-weight:500;margin-right:var(--s2)}
 #cb,#cb:focus-within{display:flex;align-items:center;gap:var(--s1);height:58px;padding:0 var(--s2) 0 var(--s5);background:none;border:0;border-radius:0;box-shadow:none}
-#cb .ko{margin-right:var(--s2)}#in{font-size:var(--fs-lg)}#cb [type=submit]{width:40px;height:40px;border-radius:50%}
+#cb .ko{margin-right:var(--s2)}#in{font-size:var(--fs-lg)}
+#cb [type=submit]{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;transition:transform .2s var(--eas),box-shadow .25s}
+#cb [type=submit]:hover{transform:scale(1.08)}
+#cb [type=submit]:active{transform:scale(.94)}
 #toast{border-radius:var(--r-pill);bottom:calc(100% + 12px)}
 /* soft geometry */
 .ib{border-radius:50%;transition:transform .45s var(--spr),background .25s,color .25s}
