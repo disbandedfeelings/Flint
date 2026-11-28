@@ -319,3 +319,13 @@ input[type=checkbox]{accent-color:var(--am);width:16px;height:16px;cursor:pointe
 /* stat bars under monitor cards */
 .bar{height:4px;border-radius:var(--r-pill);background:rgba(255,255,255,.08);margin-top:var(--s3);overflow:hidden}
 .bar i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,var(--am-deep),#ffcf8d);transition:width .6s var(--eas)}
+
+/* keyboard shortcuts overlay */
+#keys{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:rgba(0,0,0,.62);backdrop-filter:blur(8px)}
+#keys[hidden]{display:none}
+.kpanel{width:min(430px,calc(100vw - 32px));background:linear-gradient(155deg,rgba(255,244,225,.1),rgba(14,11,8,.72));border:1px solid var(--ln);border-radius:var(--r-xl);padding:var(--s6);box-shadow:0 48px 110px -34px #000,inset 0 1px 0 var(--hl)}
+.kpanel h3{font-size:var(--fs-lg);font-weight:600;margin-bottom:var(--s4)}
+.krow{display:flex;align-items:center;justify-content:space-between;gap:var(--s4);padding:var(--s2) 0;border-bottom:1px solid var(--ln);font-size:var(--fs-md)}
+.krow:last-of-type{border-bottom:0}
+.krow span{color:var(--dim)}
+.krow .keys{display:flex;gap:var(--s2);flex:none}

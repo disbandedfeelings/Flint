@@ -19,6 +19,7 @@
 <button class="ib" type="submit" title="Send" aria-label="Send" style="color:var(--am)"><svg viewBox="0 0 24 24"><path d="M21 3L3 11l7 3 3 7z"/></svg></button></form></div>
 <input type="file" id="fi" hidden></div>
 </div>
+<div id="keys" role="dialog" aria-modal="true" aria-label="Keyboard shortcuts" hidden><div class="kpanel"><h3>Keyboard shortcuts</h3><div class="krow"><span>Focus the command bar</span><span class="keys"><kbd>Ctrl K</kbd></span></div><div class="krow"><span>Open navigation</span><span class="keys"><kbd>Ctrl Shift K</kbd></span></div><div class="krow"><span>Jump to a section</span><span class="keys"><kbd>Alt 1</kbd><kbd>Alt 9</kbd></span></div><div class="krow"><span>Stop the current run</span><span class="keys"><kbd>Ctrl Alt K</kbd></span></div><div class="krow"><span>Save the open note</span><span class="keys"><kbd>Ctrl S</kbd></span></div><div class="krow"><span>Close panels and menus</span><span class="keys"><kbd>Esc</kbd></span></div><div class="krow"><span>This help</span><span class="keys"><kbd>?</kbd></span></div><div class="fl" style="margin-top:var(--s4);justify-content:flex-end"><button class="btn" data-a="keysclose">Close</button></div></div></div>
 <script>
 'use strict';
 /* ============ state ============ */
@@ -338,7 +339,8 @@ setInterval(()=>{MT.forEach(m=>{m.v=Math.max(m.r[0],Math.min(m.r[1],m.v+(Math.ra
 /* ============ actions ============ */
 const drawAtt=()=>{const e=$('#at');e.hidden=!S.att;e.innerHTML=S.att?esc(S.att)+'<button type="button" data-a="datt" aria-label="Remove attachment">&times;</button>':''};
 const apply=()=>{$('#app').classList.toggle('min',!!set.min);$('#sg').style.display=set.sug?'flex':'none'};
-const A={go,map:v=>C.focus(+v),zm:v=>C.zm(v),
+function toggleKeys(o){const k=$('#keys');if(k)k.hidden=o===undefined?!k.hidden:!!o}
+const A={go,map:v=>C.focus(+v),zm:v=>C.zm(v),keysclose:()=>toggleKeys(1),
  min:()=>{set.min=set.min?0:1;apply();save()},
  w:v=>{if(v!=='max')return toast('Window controls become real in the desktop app');try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>toast('Fullscreen is blocked in this view'))}catch(e){toast('Fullscreen is blocked in this view')}},
  run:v=>{const f=window.__flintSubmitChat||ask;return f(v)},att:()=>$('#fi').click(),datt:()=>{S.att=0;drawAtt()},
@@ -382,7 +384,8 @@ addEventListener('keydown',e=>{const k=e.key,mod=e.ctrlKey||e.metaKey;
  else if(mod&&e.shiftKey&&k.toLowerCase()==='k'){e.preventDefault();nvOpen(1);nav.dataset.pin=1;setTimeout(()=>($('#nvl .nv.on')||$('#nvl .nv')).focus(),140)}
  else if(e.altKey&&/^Digit[1-9]$/.test(e.code)){e.preventDefault();go(NAV[+e.code.slice(5)-1][0])}
  else if(k==='Enter'&&e.target.id==='gk'){e.preventDefault();A.gsv()}
- else if(k==='Escape'){$('#in').blur();if(S.mic)A.mic();closeAll()}});
+ else if(k==='Escape'){$('#in').blur();if(S.mic)A.mic();toggleKeys(1);closeAll()}
+ else if(k==='?'||e.key==='F1'){e.preventDefault();toggleKeys()}});
 
 /* ============ floating shell ============ */
 const nav=$('#nav'),cmd=$('#cmd'),np=$('.np'),LB={idle:'Ready',listening:'Listening...',thinking:'Thinking...',executing:'Preparing operation...',completed:'Completed.'};let ht;
@@ -406,6 +409,7 @@ $('#nvl').innerHTML=NAV.map(([id,n],i)=>`<button class="nv" data-a="go" data-v="
 NAV.forEach(([id])=>{const s=document.createElement('section');s.className='v';s.id='v-'+id;$('#main').append(s)});
 $('#sg').innerHTML=['Open Spotify and play my favorite playlist','Organize my Downloads folder','Show system status'].map(s=>`<button type="button" data-a="run" data-v="${s}">${s}</button>`).join('');
 $('#kb').textContent=(MAC?'Cmd':'Ctrl')+' K';
+const _keysEl=$('#keys');if(_keysEl)_keysEl.addEventListener('click',e=>{if(e.target===_keysEl)toggleKeys(1)});
 mdl();build();fit();apply();go('overview');setS('idle');requestAnimationFrame(frame);
 </script>
 </body></html>
