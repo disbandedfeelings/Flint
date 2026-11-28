@@ -1,0 +1,358 @@
+'use strict';
+(() => {
+  const api = window.flint; if (!api) return;
+  const q = s => document.querySelector(s);
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const state = { folder: null, journal: null, preview: null, chats: [], workflows: [], info: null, processes: [], audit: [], undo: null };
+  let cfg = { model: 'llama-3.3-70b-versatile', permissionMode: 'ask-risky', fullTrust: false, autoLaunch: false };
+  const notify = e => toast(cleanIpcError(e));
+
+  function cleanIpcError(e) {
+    let m = e && (e.message || e.reason) ? String(e.message || e.reason) : String(e || 'Request failed');
+    m = m.replace(/^Error invoking remote method '[^']*':\s*/i, '');
+    m = m.replace(/^(?:Error:\s*)+/i, '');
+    m = m.replace(/\s*at\s+(?:Object\.)?<anonymous>[\s\S]*$/i, '');
+    return m.trim() || 'Request failed';
+  }
+  const parse = r => { try { return JSON.parse(r.output) } catch { return r?.output } };
+  const bytes = n => { n = Number(n) || 0; return n > 1073741824 ? (n / 1073741824).toFixed(1) + ' GB' : n > 1048576 ? (n / 1048576).toFixed(0) + ' MB' : n > 1024 ? (n / 1024).toFixed(0) + ' KB' : n + ' B' };
+  const stamp = () => new Date().toLocaleTimeString();
+  const cap = (s, n = 65536) => { s = String(s || ''); return s.length > n ? s.slice(0, n) + '\n[output truncated]' : s };
+
+  function syncTrust() {
+    const badge = q('#ftb');
+    const on = !!(desktopConfig.fullTrust && desktopConfig.permissionMode === 'full-trust');
+    if (badge) badge.hidden = !on;
+    document.body.classList.toggle('fulltrust', on);
+  }
+  window.__flintSyncTrust = syncTrust;
+
+  function setKeyStatus(text, kind = '', at = '') {
+    gst = { t: String(text || ''), k: kind || '', at: at || stamp() };
+    const el = q('#gs');
+    if (el) { el.textContent = gst.t + (gst.at ? ' · ' + gst.at : ''); el.className = 'gs ' + gst.k; }
+  }
+  function setKeyInfo(s) {
+    Object.assign(keyInfo, {
+      hasKey: !!s?.hasKey,
+      hint: '',
+      encryption: !!s?.encryptionAvailable,
+      backend: s?.backend || 'Windows DPAPI (safeStorage)',
+      error: '',
+      storePath: s?.storePath || ''
+    });
+  }
+  function statusFromMain(s) {
+    if (!s) return;
+    if (s.hasKey) {
+      if (s.lastError) setKeyStatus(s.lastError, 'bad', s.lastErrorAt || '');
+      else if (s.modelCount) setKeyStatus(s.message || ('Key saved · ' + s.modelCount + ' models available'), 'ok', s.lastTestAt || '');
+      else setKeyStatus(s.message || 'Key saved. Press Test key to check it with Groq.', 'ok', s.lastTestAt || '');
+    } else setKeyStatus('Not connected. No Groq API key is stored.', '');
+  }
+  async function persistModelChoice() {
+    if (!G.list.length) return;
+    const preferred = G.list.includes(G.model) ? G.model : (G.list.includes('llama-3.3-70b-versatile') ? 'llama-3.3-70b-versatile' : G.list[0]);
+    if (preferred !== G.model) { G.model = preferred; await api.setModel(preferred).catch(() => { }); }
+    gStore(); mdl();
+  }
+
+  const openChat = chat => { S.currentChat = chat.id; S.msgs = chat.messages.map(x => ({ c: x.role === 'user' ? 'u' : 'k', t: x.content })); go('assistant') };
+  const submitChat = async text => {
+    text = String(text || '').trim(); if (!text || S.busy) return;
+    if (S.att) { text += ' (attached filename: ' + S.att + '; inspect it only with file tools if appropriate)'; S.att = 0; drawAtt(); }
+    q('#in').value = '';
+    add({ c: 'u', t: text });
+    S.busy = 1;
+    const m = add({ c: 'k', t: '', th: 1, stream: true, steps: [] });
+    setS('thinking');
+    S.currentChat = S.currentChat || 'chat-' + crypto.randomUUID();
+    try { await api.runAgent(text, S.currentChat); }
+    catch (e) { m.th = 0; m.t = cleanIpcError(e); drawM(m); S.busy = 0; setS('idle'); }
+  };
+
+  async function apps() {
+    const [appsResult, processResult] = await Promise.all([api.listApplications(), api.listProcesses()]);
+    const running = new Set((parse(processResult) || []).map(x => String(x.name).toLowerCase().replace(/\.exe$/, '')));
+    S.apps = (Array.isArray(appsResult) ? appsResult : []).map(x => ({ n: x.name || x.Name || x.AppID, running: running.has(String(x.name || x.Name || '').toLowerCase().replace(/\.exe$/, '')) })).filter(x => x.n);
+    if (S.view === 'apps') R('apps');
+  }
+  async function monitor() {
+    const [a, b] = await Promise.all([api.getSystemInfo(), api.listProcesses()]);
+    if (!a.ok) throw Error(a.output);
+    S.info = parse(a); S.processes = parse(b) || [];
+    if (S.view === 'monitor') R('monitor');
+  }
+  async function folder(p) {
+    state.folder = p || state.folder || null;
+    S.files = await api.listDir(state.folder || undefined);
+    state.undo = await api.getLatestUndo().catch(() => null);
+    if (!state.journal && state.undo) state.journal = state.undo.id;
+    if (S.view === 'files') R('files');
+  }
+  async function activity(query = '') { state.audit = await api.getAuditLog(query); if (S.view === 'history') R('history'); }
+  async function screenshot() {
+    const data = await api.takeScreenshot();
+    const box = q('#screenshot-preview');
+    if (box) box.innerHTML = `<img src="${esc(data)}" alt="Desktop screenshot" style="width:100%;height:100%;object-fit:contain;border-radius:18px">`;
+  }
+
+  function drawApps() {
+    return head('Applications', 'Installed applications and current running state.', 'Start Menu apps') + `<input class="sb" id="q" value="${esc(S.q)}" placeholder="Search applications"><div class="g3">${(S.apps || []).filter(a => a.n.toLowerCase().includes((S.q || '').toLowerCase())).map(a => `<div class="pn ap"><div class="ic">${esc(a.n[0])}</div><div>${esc(a.n)}<small>${a.running ? 'Running' : 'Not running'}</small></div><button class="btn" data-action="app" data-name="${esc(a.n)}" data-running="${a.running}">${a.running ? 'Close' : 'Open'}</button></div>`).join('') || '<small>No matching installed applications.</small>'}</div>`;
+  }
+  function drawMonitor() {
+    const x = S.info;
+    if (!x) return head('System Monitor', 'Live hardware readings.', 'Loading') + '<div class="pn">Reading sensor data…</div>';
+    const mem = x.mem || {}, gpus = x.gpu?.controllers || [];
+    const gpuText = gpus.map(g => {
+      const util = g.utilizationGpu == null ? 'utilization n/a' : `${Number(g.utilizationGpu).toFixed(0)}%`;
+      const vram = g.memoryTotal ? ` · ${bytes((g.memoryUsed || 0) * 1048576)} / ${bytes(g.memoryTotal * 1048576)}` : '';
+      return `${esc(g.model || g.vendor || 'GPU')} ${util}${vram}`;
+    }).join('<br>') || 'No GPU reported by the OS';
+    const cards = [
+      ['CPU', (Number(x.load?.currentLoad) || 0).toFixed(1) + '%', esc(x.cpu?.brand || x.cpu?.manufacturer || 'CPU') + (x.temp?.main > 0 ? ` · ${Number(x.temp.main).toFixed(0)}°C` : '')],
+      ['Memory', bytes(mem.used) + ' / ' + bytes(mem.total), ((mem.used / (mem.total || 1)) * 100).toFixed(1) + '% used'],
+      ['GPU', gpuText, 'Graphics hardware'],
+      ['Disk', (x.disk || []).slice(0, 4).map(d => `${esc(d.mount)} ${bytes(d.used)} / ${bytes(d.size)}`).join('<br>'), 'Storage'],
+      ['Network', (x.network || []).slice(0, 4).map(n => `${esc(n.iface)} ↓ ${bytes(n.rx_sec)}/s ↑ ${bytes(n.tx_sec)}/s`).join('<br>'), 'Live interfaces']
+    ];
+    return head('System Monitor', 'Live CPU, memory, GPU, disk and network.', 'Real data') + `<div class="g3">${cards.map(c => `<div class="pn"><h3>${c[0]}</h3><div style="font-size:21px">${c[1]}</div><small>${c[2]}</small></div>`).join('')}</div><div class="pn" style="margin-top:16px"><h3>Processes</h3>${(S.processes || []).slice(0, 50).map(p => `<div class="row"><div>${esc(p.name)}<small>PID ${p.pid}</small></div><small>${Number(p.cpu || 0).toFixed(1)}% CPU</small><small>${bytes(p.memory)}</small><button class="btn" data-action="kill" data-pid="${p.pid}">Stop</button></div>`).join('')}</div>`;
+  }
+  function drawFiles() {
+    const root = state.folder || '';
+    const parent = state.folder ? state.folder.replace(/[\\/][^\\/]+$/, '') : '';
+    return head('File Manager', esc(root || 'Downloads'), 'Real files') + `<div class="fl" style="margin-bottom:14px"><button class="btn" data-action="pick">Choose folder</button>${root ? '<button class="btn" data-action="up">Up</button>' : ''}<button class="btn p" data-action="preview">Organize by type · Preview</button>${state.journal ? '<button class="btn" data-action="undo">Undo last organize</button>' : ''}</div>${state.preview ? `<div class="pn"><h3>Preview · ${state.preview.length} files</h3>${state.preview.slice(0, 150).map(x => `<div class="row"><div>${esc(x.name)}</div><small>${esc(x.category)}</small></div>`).join('')}<div class="fl" style="margin-top:14px"><button class="btn p" data-action="apply">Apply moves</button><button class="btn" data-action="cancel">Cancel</button></div></div>` : ''}<div class="pn">${(S.files || []).map(x => `<div class="row"><span class="ic">${esc((x.name || '').split('.').pop())}</span><div>${esc(x.name)}<small>${esc(x.type)}</small></div><small>${bytes(x.size)}</small></div>`).join('') || '<small>This folder is empty.</small>'}</div>`;
+  }
+  function drawActivity() {
+    return head('Activity History', 'Append-only tool audit log.', 'Audit log') + `<input class="sb" id="auditq" placeholder="Search activity"><div class="pn">${state.audit.map(x => `<div class="e"><div>${esc(x.tool)} · ${esc(JSON.stringify(x.arguments || {}).slice(0, 240))}</div><small>${esc(x.timestamp)} · exit ${x.exitCode ?? '—'} · ${x.durationMs || 0} ms · ${esc(String(x.result?.output || '').slice(0, 160))}</small></div>`).join('') || '<small>No activity yet.</small>'}</div>`;
+  }
+  function drawControl() {
+    return head('Computer Control', 'Live desktop screenshot and execution events.', 'Real desktop') + `<div class="two"><div class="pn"><h3>Desktop screenshot</h3><div class="scr" id="screenshot-preview">Loading…</div><button class="btn" data-action="screenshot">Refresh</button></div><div class="pn"><h3>Execution panel</h3><ul class="st">${(S.ex || []).map(x => `<li class="${x.s === 2 ? 'done' : 'on'}">${esc(type(x) === 'string' ? x : (x.text || x.x || 'Working'))}</li>`).join('') || '<li>Idle. Send a command to see real execution steps.</li>'}</ul><button class="btn" data-action="stop">Stop current run</button></div></div>`;
+  }
+  function drawAssistant() {
+    return head('AI Assistant', 'Persistent conversations with Flint.', 'Chats') + `<div class="fl" style="margin-bottom:12px"><button class="btn p" data-action="newchat">New chat</button>${state.chats.map(c => `<button class="chip" data-action="chat" data-id="${esc(c.id)}">${esc(c.title || 'Chat')}</button><button class="btn" data-action="deletechat" data-id="${esc(c.id)}" aria-label="Delete chat">×</button>`).join('')}</div><div id="msgs" style="max-width:760px">${S.msgs.map((m, i) => `<div class="m ${m.c}" data-i="${i}">${mi(m)}</div>`).join('')}</div>`;
+  }
+  function drawAuto() {
+    return head('Automation', 'Saved prompts with schedules.', 'Persistent workflows') + `<div class="pn">${state.workflows.map((w, i) => `<div class="row"><div>${esc(w.name)}<small>${esc(w.schedule || 'manual')} · ${w.prompts.length} prompts</small></div><button class="btn p" data-action="runwf" data-id="${esc(w.id)}">Run</button><button class="btn" data-action="editwf" data-index="${i}">Edit</button><button class="btn" data-action="delwf" data-id="${esc(w.id)}">Delete</button></div>`).join('') || '<small>No saved workflows. Add steps below and press Save.</small>'}</div><div class="pn" style="margin-top:14px"><h3>Workflow editor${S.editWorkflow ? ' · ' + esc(S.editWorkflow.name) : ''}</h3><div class="fl">${(S.wf || []).map((p, i) => `<span class="chip">${esc(p)}<button data-action="stepdel" data-index="${i}">×</button></span>`).join('')}</div><div class="fl" style="margin-top:12px"><input class="sb" id="wfinput" placeholder="Prompt step"><button class="btn" data-action="stepadd">Add step</button><select class="sb" id="wfschedule"><option value="manual">Manual</option><option value="on-login">On login</option><option value="0 9 *">Daily 09:00 UTC</option></select><button class="btn p" data-action="savewf">Save</button></div></div>`;
+  }
+  const type = v => typeof v;
+
+  const originalR = R;
+  R = id => {
+    if (id === 'apps') $('#v-apps').innerHTML = drawApps();
+    else if (id === 'monitor') $('#v-monitor').innerHTML = drawMonitor();
+    else if (id === 'files') $('#v-files').innerHTML = drawFiles();
+    else if (id === 'history') $('#v-history').innerHTML = drawActivity();
+    else if (id === 'control') $('#v-control').innerHTML = drawControl();
+    else if (id === 'assistant') $('#v-assistant').innerHTML = drawAssistant();
+    else if (id === 'auto') $('#v-auto').innerHTML = drawAuto();
+    else originalR(id);
+    if (id === 'control' && S.view === 'control') setTimeout(() => screenshot().catch(() => { }), 100);
+  };
+
+  const originalGo = go;
+  go = id => {
+    originalGo(id);
+    if (id === 'apps') apps().catch(notify);
+    if (id === 'monitor') monitor().catch(notify);
+    if (id === 'files') folder(state.folder).catch(notify);
+    if (id === 'history') activity().catch(notify);
+    if (id === 'control') screenshot().catch(e => { if (q('#screenshot-preview')) q('#screenshot-preview').textContent = cleanIpcError(e) });
+    if (id === 'assistant') {
+      api.getChats().then(x => { state.chats = x || []; R('assistant'); }).catch(notify);
+      if (!S.currentChat) S.currentChat = 'chat-' + crypto.randomUUID();
+    }
+    if (id === 'auto') api.getWorkflows().then(x => { state.workflows = x || []; R('auto'); }).catch(notify);
+    if (id === 'settings') {
+      Promise.all([api.getConfig().catch(() => null), api.getKeyStatus().catch(e => ({ error: cleanIpcError(e) }))]).then(([c, s]) => {
+        if (c) { cfg = c; desktopConfig = c; G.model = c.model || G.model; mdl(); }
+        if (s) { setKeyInfo(s); statusFromMain(s); }
+        syncTrust();
+        R('settings');
+        if (s?.hasKey && !G.list.length) desktopTestKey().catch(() => { });
+      });
+    }
+  };
+  A.go = go;
+
+  document.addEventListener('submit', e => { if (e.target?.id === 'cb') { e.preventDefault(); e.stopImmediatePropagation(); submitChat(q('#in').value); } }, true);
+  document.addEventListener('input', e => { if (e.target.id === 'q') { S.q = e.target.value; void apps(); } if (e.target.id === 'auditq') void activity(e.target.value); }, true);
+  document.addEventListener('change', e => {
+    const t = e.target;
+    (async () => {
+      if (t.id === 'gm') {
+        G.model = t.value;
+        await api.setModel(t.value);
+        cfg.model = t.value; desktopConfig.model = t.value;
+        toast('Model saved');
+      } else if (t.id === 'pmode') {
+        if (t.value === 'full-trust') {
+          const enabled = await api.confirmFullTrust();
+          if (!enabled) { t.value = desktopConfig.permissionMode; toast('Full trust was not enabled'); return; }
+          desktopConfig.fullTrust = true; desktopConfig.permissionMode = 'full-trust';
+          toast('Full trust enabled. Risky actions will run without asking.');
+        } else {
+          const p = await api.setPermissionMode(t.value);
+          desktopConfig.permissionMode = p.mode; desktopConfig.fullTrust = p.fullTrust;
+          toast('Permission mode saved');
+        }
+        syncTrust();
+      } else if (t.id === 'autolaunch') {
+        await api.setAutoLaunch(t.checked);
+        desktopConfig.autoLaunch = t.checked;
+        toast(t.checked ? 'Flint will start with Windows' : 'Start with Windows disabled');
+      }
+    })().catch(err => { notify(err); if (t.id === 'pmode') t.value = desktopConfig.permissionMode; });
+  }, true);
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-action]'); if (!b) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    (async () => {
+      switch (b.dataset.action) {
+        case 'stop': case 'killactive': await api.stopRun(); S.busy = 0; setS('idle'); break;
+        case 'newchat': S.currentChat = 'chat-' + crypto.randomUUID(); S.msgs = []; S.editWorkflow = null; S.wf = []; go('assistant'); break;
+        case 'chat': openChat(state.chats.find(x => x.id === b.dataset.id)); break;
+        case 'deletechat': await api.deleteChat(b.dataset.id); state.chats = await api.getChats(); R('assistant'); break;
+        case 'app': await api.launchApp(b.dataset.name, b.dataset.running === 'true' ? 'close' : 'open'); await apps(); break;
+        case 'pick': state.folder = await api.pickFolder(); if (state.folder) await folder(state.folder); break;
+        case 'up': { if (state.folder) { const parent = state.folder.replace(/[\\/][^\\/]+$/, ''); if (parent && parent !== state.folder) { await folder(parent); break; } } break; }
+        case 'preview': { const preview = await api.organizePreview(state.folder || undefined); state.preview = Array.isArray(preview) ? preview : []; R('files'); break; }
+        case 'apply': { if (!confirm('Apply these file moves? They can be undone.')) break; state.journal = await api.organizeApply(state.folder || undefined); state.preview = null; await folder(state.folder); break; }
+        case 'undo': { if (!confirm('Undo the last organize operation?')) break; await api.undoOrganization(state.journal || state.undo?.id); state.journal = null; state.undo = null; await folder(state.folder); break; }
+        case 'cancel': state.preview = null; R('files'); break;
+        case 'screenshot': await screenshot(); break;
+        case 'kill': if (!confirm('Stop this process tree?')) break; await api.killProcess(Number(b.dataset.pid)); await monitor(); break;
+        case 'runwf': await api.runWorkflow(b.dataset.id); break;
+        case 'delwf': if (!confirm('Delete this workflow?')) break; await api.deleteWorkflow(b.dataset.id); state.workflows = await api.getWorkflows(); R('auto'); break;
+        case 'editwf': S.editWorkflow = state.workflows[Number(b.dataset.index)]; S.wf = [...S.editWorkflow.prompts]; R('auto'); break;
+        case 'stepadd': { const t = q('#wfinput').value.trim(); if (t) { S.wf = [...(S.wf || []), t]; R('auto'); } break; }
+        case 'stepdel': S.wf.splice(Number(b.dataset.index), 1); R('auto'); break;
+        case 'savewf': { const name = prompt('Workflow name', S.editWorkflow?.name || 'New workflow'); if (!name) return; const id = await api.saveWorkflow({ id: S.editWorkflow?.id, name, prompts: S.wf || [], schedule: q('#wfschedule').value, enabled: true }); state.workflows = await api.getWorkflows(); S.editWorkflow = state.workflows.find(x => x.id === id); R('auto'); break; }
+      }
+    })().catch(notify);
+  }, true);
+
+  api.getConfig().then(x => { cfg = x; desktopConfig = x; G.model = x.model || G.model; mdl(); syncTrust(); }).catch(notify);
+
+  const draws = new Map();
+  const scheduleDraw = m => { if (draws.has(m)) return; draws.set(m, setTimeout(() => { draws.delete(m); drawM(m); }, 80)); };
+  api.onAgentEvent(ev => {
+    const m = S.msgs.find(x => x.runId === ev.runId) || S.msgs[S.msgs.length - 1];
+    if (ev.type === 'approval') {
+      const ok = confirm((ev.text || 'Approve this operation?') + '\n\nOK = Approve; Cancel = Reject');
+      api.approve(ev.runId, ok).catch(() => { });
+      return;
+    }
+    if (!m || m.c !== 'k') return;
+    m.runId = ev.runId;
+    if (ev.type === 'text') { m.stream = true; m.t = (m.t || '') + (ev.text || ''); scheduleDraw(m); }
+    else if (ev.type === 'step') { m.th = false; m.status = ev.text || ''; scheduleDraw(m); }
+    else if (ev.type === 'tool-start') {
+      m.th = false; m.steps = m.steps || [];
+      m.steps.push({ id: ev.id || String(m.steps.length), tool: ev.tool, command: ev.text || ev.tool, output: '', s: 1 });
+      scheduleDraw(m);
+    } else if (ev.type === 'tool-output') {
+      m.steps = m.steps || [];
+      let st = m.steps.find(x => x.id === ev.id);
+      if (!st) { st = { id: ev.id, tool: ev.tool, command: ev.tool, output: '', s: 1 }; m.steps.push(st); }
+      st.output = cap(st.output + (ev.text || ''));
+      if (ev.stream === 'stderr') st.hasErr = true;
+      scheduleDraw(m);
+    } else if (ev.type === 'tool-end') {
+      m.th = false; m.steps = m.steps || [];
+      let st = m.steps.find(x => x.id === ev.id);
+      if (!st) { st = { id: ev.id, tool: ev.tool, command: ev.tool, output: '', s: 1 }; m.steps.push(st); }
+      if (!st.output && ev.result) st.output = cap(String(ev.result));
+      st.exitCode = ev.exitCode; st.durationMs = ev.durationMs; st.s = ev.exitCode === 0 || ev.exitCode == null ? 2 : 3;
+      drawM(m); if (S.view === 'control') { S.ex = m.steps; R('control'); }
+    } else if (ev.type === 'error') { m.th = false; m.t = ev.text || 'Run failed'; drawM(m); S.busy = 0; setS('idle'); }
+    else if (ev.type === 'done') {
+      m.th = false; if (!m.t) m.t = ev.text || 'Completed.';
+      drawM(m); S.busy = 0; setS('completed');
+      api.getChats().then(x => { state.chats = x || []; if (S.view === 'assistant') R('assistant'); }).catch(() => { });
+      if (S.view === 'history') activity();
+    }
+  });
+
+  api.onKillHotkey(() => { S.busy = 0; setS('idle'); toast('Stopped. Child process trees terminated'); });
+
+  async function desktopSaveKey() {
+    const el = q('#gk'); const value = (el?.value || '').trim();
+    if (!value) { setKeyStatus('Not connected. Paste your Groq API key first.', 'bad'); return; }
+    setKeyStatus('Saving key…', '');
+    try {
+      const saved = await api.setApiKey(value);
+      setKeyInfo({ hasKey: !!saved.hasKey, backend: saved.backend, encryptionAvailable: true });
+      if (el) el.value = '';
+      setKeyStatus('Key saved. Testing with Groq…', '');
+      const result = await api.testKey();
+      setKeyInfo({ hasKey: true, backend: saved.backend, encryptionAvailable: true });
+      if (result.ok) { G.list = result.models || []; await persistModelChoice(); setKeyStatus(`Key saved · HTTP ${result.status} · ${result.count} models available.`, 'ok', new Date(result.at).toLocaleTimeString()); }
+      else { setKeyStatus(result.message, 'bad', new Date(result.at).toLocaleTimeString()); }
+      R('settings');
+    } catch (e) {
+      const msg = cleanIpcError(e);
+      keyInfo.error = msg;
+      setKeyStatus(msg, 'bad');
+      R('settings');
+    }
+  }
+  async function desktopTestKey() {
+    setKeyStatus('Testing key with GET /models…', '');
+    try {
+      const result = await api.testKey();
+      setKeyInfo({ hasKey: result.state !== 'not-connected', encryptionAvailable: true });
+      if (result.ok) { G.list = result.models || []; await persistModelChoice(); setKeyStatus(`Key saved · HTTP ${result.status} · ${result.count} models available.`, 'ok', new Date(result.at).toLocaleTimeString()); }
+      else { setKeyStatus(`${result.message}${result.status ? '' : ''}`, 'bad', new Date(result.at).toLocaleTimeString()); }
+      R('settings');
+    } catch (e) { setKeyStatus(cleanIpcError(e), 'bad'); R('settings'); }
+  }
+  async function desktopRemoveKey() {
+    try {
+      await api.removeApiKey();
+      setKeyInfo({ hasKey: false, backend: 'Windows DPAPI (safeStorage)' });
+      G.list = []; gStore(); mdl();
+      setKeyStatus('Not connected. The encrypted key was removed.', '');
+      R('settings');
+    } catch (e) { setKeyStatus(cleanIpcError(e), 'bad'); R('settings'); }
+  }
+  window.__flintKeys = { save: desktopSaveKey, test: desktopTestKey, remove: desktopRemoveKey };
+  window.__flintSubmitChat = submitChat;
+  window.desktopKeyState = () => ({ hasKey: !!keyInfo.hasKey, hint: '', backend: keyInfo.backend || 'Windows DPAPI (safeStorage)' });
+
+  let recorder = null;
+  const stopMic = async () => {
+    if (!recorder || recorder.state === 'inactive') return;
+    const r = recorder; recorder = null;
+    const done = new Promise(resolve => { r.addEventListener('stop', resolve, { once: true }); });
+    r.stop();
+    await done;
+    S.mic = 0; q('#mic')?.classList.remove('on'); setS('idle');
+    const blob = new Blob(r.chunks, { type: r.mimeType || 'audio/webm' });
+    try {
+      const text = await api.recordAndTranscribe(new Uint8Array(await blob.arrayBuffer()));
+      if (text && text.trim()) await submitChat(text.trim());
+    } catch (e) { notify(e); }
+  };
+  A.mic = async () => {
+    if (recorder) { await stopMic(); return; }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const rec = new MediaRecorder(stream);
+      rec.chunks = []; rec.mimeType = rec.mimeType || 'audio/webm';
+      rec.ondataavailable = e => { if (e.data.size) rec.chunks.push(e.data); };
+      rec.onstop = () => stream.getTracks().forEach(t => t.stop());
+      recorder = rec; S.mic = 1; setS('listening'); q('#mic')?.classList.add('on');
+      rec.start();
+      setTimeout(() => { if (recorder === rec) void stopMic(); }, 15_000);
+    } catch (e) { notify(new Error('Microphone unavailable: ' + cleanIpcError(e))); setS('idle'); }
+  };
+  A.stop = async () => { await api.stopRun(); S.busy = 0; setS('idle'); };
+
+  setInterval(() => {
+    if (S.view === 'monitor') monitor().catch(() => { });
+    if (S.view === 'apps') apps().catch(() => { });
+    if (S.view === 'control') screenshot().catch(() => { });
+  }, 5000);
+  window.__flintInternals = { monitor, apps, folder, activity, screenshot, go };
+})();

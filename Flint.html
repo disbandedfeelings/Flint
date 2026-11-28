@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Flint</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,300;12..96,500;12..96,700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#030304;--ink:#f3ede2;--dim:rgba(243,237,226,.5);--gl:rgba(255,255,255,.045);--ln:rgba(255,255,255,.09);--am:#ffb85c;--ok:#a8d98f;--f:'Bricolage Grotesque',system-ui,sans-serif;--sw:204px}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;background:var(--bg);color:var(--ink);font:400 14px/1.45 var(--f);overflow:hidden}
+button,input,select{font:inherit;color:inherit;background:none;border:0}button{cursor:pointer}
+:focus-visible{outline:1px solid var(--am);outline-offset:2px}
+svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;flex:none}
+#app{height:100%;display:grid;grid-template:"top top" 42px "side main" 1fr "side cmd" auto/var(--sw) 1fr;transition:grid-template-columns .35s cubic-bezier(.2,.8,.2,1)}
+#app.min{--sw:58px}
+#top{grid-area:top;display:flex;align-items:center;gap:16px;padding:0 10px 0 18px;border-bottom:1px solid var(--ln)}
+#top b{font-weight:700;font-size:15px}
+.pill{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--dim)}
+.dot{width:6px;height:6px;border-radius:50%;animation:pl 2.4s infinite}
+@keyframes pl{50%{opacity:.3}}
+.sp{flex:1}
+.ib{width:32px;height:32px;display:grid;place-items:center;border-radius:8px;color:var(--dim);transition:.2s}
+.ib:hover{background:var(--gl);color:var(--ink)}
+#side{grid-area:side;border-right:1px solid var(--ln);padding:12px 8px;display:flex;flex-direction:column;gap:2px;overflow:hidden}
+.nv{display:flex;align-items:center;gap:12px;height:38px;padding:0 11px;border-radius:9px;color:var(--dim);white-space:nowrap;position:relative;transition:.2s}
+.nv:hover,.nv.on{color:var(--ink);background:var(--gl)}
+.nv.on:before{content:"";position:absolute;left:-8px;top:10px;bottom:10px;width:2px;background:var(--am);border-radius:2px}
+.lb{transition:opacity .2s}#app.min .lb{opacity:0}
+#app.min .nv[data-a=min] svg{transform:scaleX(-1)}
+#main{grid-area:main;position:relative;min-height:0;overflow:hidden}
+#core{position:absolute;inset:0;width:100%;height:100%;cursor:grab;touch-action:none;transition:opacity .6s}
+#main.bg #core{opacity:.2;pointer-events:none}
+.v{position:absolute;inset:0;padding:26px 30px;overflow:auto;opacity:0;visibility:hidden;transform:translateY(10px);transition:opacity .35s,transform .35s,visibility .35s;pointer-events:none}
+.v.on{opacity:1;visibility:visible;transform:none;pointer-events:auto}
+#v-overview{padding:0;overflow:hidden}#v-overview.on{pointer-events:none}#v-overview .pe{pointer-events:auto}
+.hi{position:absolute;left:34px;bottom:30px;max-width:min(520px,62%)}
+.hi h1{font-weight:300;font-size:clamp(32px,5vw,60px);letter-spacing:-.03em;line-height:1.02}
+.hi h1 b{display:block;font-weight:700}
+.hi p{margin-top:12px;color:var(--dim)}.hi p#say{color:var(--ink);margin-top:16px}
+.tip{position:absolute;right:30px;top:20px;font-size:12px;color:var(--dim)}
+#sim{position:absolute;right:26px;bottom:30px;display:flex;border:1px solid var(--ln);border-radius:9px;overflow:hidden;background:rgba(8,8,10,.6);backdrop-filter:blur(12px)}
+#sim button{padding:6px 12px;font-size:12px;color:var(--dim)}#sim button.on{color:var(--ink);background:var(--gl)}
+h2{font-weight:500;font-size:22px;letter-spacing:-.02em}
+.sub{color:var(--dim);margin:4px 0 20px;max-width:64ch}
+.sim{font-size:11px;color:var(--am);border:1px solid rgba(255,184,92,.3);border-radius:99px;padding:2px 9px;white-space:nowrap}
+.pn{background:rgba(8,8,10,.62);backdrop-filter:blur(16px);border:1px solid var(--ln);border-radius:12px;padding:18px}
+.pn h3{font-weight:500;font-size:13px;color:var(--dim);margin-bottom:10px}
+.two{display:grid;grid-template-columns:1.2fr 1fr;gap:14px}
+.g3{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+.row{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid var(--ln)}.row:last-child{border:0}
+.row>div{flex:1;min-width:0}.d,small{color:var(--dim);font-size:12px;display:block}.r{margin-left:auto;text-align:right}
+.btn{padding:6px 13px;border:1px solid var(--ln);border-radius:8px;font-size:12px;transition:.2s;white-space:nowrap}
+.btn:hover{border-color:rgba(255,184,92,.5);color:var(--am)}
+.btn.p{background:var(--am);border-color:var(--am);color:#1a1006}.btn.p:hover{color:#1a1006;filter:brightness(1.1)}
+.fl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.ar{color:var(--dim)}
+.chip{padding:5px 12px;border:1px solid var(--ln);border-radius:99px;font-size:12px;color:var(--dim);transition:.2s}
+.chip.on{color:var(--am);border-color:rgba(255,184,92,.45)}.chip button{margin-left:4px;color:var(--dim)}
+.st{list-style:none;padding:0}
+.st li{display:flex;gap:10px;align-items:center;padding:6px 0;color:var(--dim);font-size:13px;transition:color .3s}
+.st li:before{content:"";width:7px;height:7px;border-radius:50%;border:1px solid var(--dim);flex:none;transition:.3s}
+.st li.on,.st li.done{color:var(--ink)}.st li.on:before{border-color:var(--am);background:var(--am);animation:pl 1s infinite}
+.st li.done:before{background:var(--ok);border-color:var(--ok)}
+.st time{margin-left:auto;font-size:11px;color:var(--dim);font-variant-numeric:tabular-nums}
+.m{padding:14px 0;border-bottom:1px solid var(--ln);animation:in .3s}@keyframes in{from{opacity:0;transform:translateY(6px)}}
+.m>span{font-size:12px;color:var(--dim);display:block;margin-bottom:4px}.m.k>span{color:var(--am)}
+pre{margin-top:10px;padding:12px 14px;background:#000;border:1px solid var(--ln);border-radius:8px;font:12px/1.6 ui-monospace,Consolas,monospace;color:#e8c99a;overflow:auto}
+.tool{margin-top:10px;padding:12px 14px;border:1px solid var(--ln);border-radius:10px;background:var(--gl)}
+.th i{display:inline-block;width:5px;height:5px;margin-right:4px;border-radius:50%;background:var(--am);animation:pl .9s infinite}.th i:nth-child(2){animation-delay:.15s}.th i:nth-child(3){animation-delay:.3s}
+.scr{height:150px;border:1px solid var(--ln);border-radius:8px;position:relative;margin-bottom:6px;display:grid;place-items:center;font-size:12px;color:var(--dim);background:repeating-linear-gradient(90deg,transparent 0 23px,rgba(255,255,255,.03) 23px 24px),repeating-linear-gradient(0deg,transparent 0 23px,rgba(255,255,255,.03) 23px 24px)}
+.cur{position:absolute;width:9px;height:9px;border-radius:50%;background:var(--am);animation:cm 7s ease-in-out infinite alternate}@keyframes cm{from{left:18%;top:30%}to{left:72%;top:66%}}
+.ic{width:36px;height:36px;border-radius:9px;border:1px solid var(--ln);display:grid;place-items:center;font-weight:700;color:var(--am);background:var(--gl);flex:none}
+.ap{display:flex;gap:12px;align-items:center}.ap .dot{display:inline-block;margin-right:6px}
+.sb{background:rgba(8,8,10,.62);border:1px solid var(--ln);border-radius:9px;padding:0 14px;height:38px;width:min(320px,100%);outline:0;margin-bottom:16px}.sb:focus{border-color:rgba(255,184,92,.4)}
+.tg{width:34px;height:18px;border-radius:99px;border:1px solid var(--ln);position:relative;transition:.2s;flex:none}
+.tg:after{content:"";position:absolute;top:2px;left:2px;width:12px;height:12px;border-radius:50%;background:var(--dim);transition:.2s}
+.tg.on{border-color:var(--am)}.tg.on:after{left:18px;background:var(--am)}
+input[type=range]{accent-color:var(--am);width:160px}
+.tl{position:relative;padding-left:22px}.tl:before{content:"";position:absolute;left:4px;top:6px;bottom:6px;width:1px;background:var(--ln)}
+.e{position:relative;padding-bottom:18px}.e:last-child{padding:0}.e:before{content:"";position:absolute;left:-22px;top:5px;width:9px;height:9px;border-radius:50%;background:var(--bg);border:1px solid var(--ok)}.e.p:before{border-color:var(--am)}
+svg.sk{width:100%;height:34px;stroke:var(--am);stroke-width:1.2}.sk polyline{vector-effect:non-scaling-stroke}
+#cmd{grid-area:cmd;padding:10px 24px 16px;position:relative}
+#cb{display:flex;align-items:center;gap:4px;padding:6px 8px 6px 16px;background:rgba(10,10,12,.78);backdrop-filter:blur(18px);border:1px solid var(--ln);border-radius:12px;transition:border-color .25s,box-shadow .25s}
+#cb:focus-within{border-color:rgba(255,184,92,.4);box-shadow:0 0 40px -12px rgba(255,150,60,.5)}
+#cb>b{color:var(--am);font-weight:500;margin-right:8px}
+#in{flex:1;height:36px;outline:0;font-size:15px;min-width:0}#in::placeholder{color:var(--dim)}
+#mic.on{color:var(--am);background:rgba(255,184,92,.12)}
+#hr{display:flex;gap:8px;margin-top:9px;flex-wrap:wrap;align-items:center}
+#sg{display:flex;gap:8px;flex-wrap:wrap}
+#sg button{font-size:12px;color:var(--dim);padding:3px 11px;border:1px solid var(--ln);border-radius:99px;transition:.2s}#sg button:hover{color:var(--am);border-color:rgba(255,184,92,.4)}
+kbd{font:11px var(--f);color:var(--dim);border:1px solid var(--ln);border-radius:5px;padding:1px 6px}
+#toast{position:absolute;left:50%;bottom:100%;transform:translate(-50%,8px);background:rgba(14,14,16,.96);border:1px solid var(--ln);padding:7px 14px;border-radius:9px;font-size:12px;opacity:0;pointer-events:none;transition:.25s;white-space:nowrap}
+#toast.on{opacity:1;transform:translate(-50%,-4px)}
+/* premium layer */
+:root{--ln:rgba(255,240,215,.1);--shd:0 24px 60px -28px #000}
+body{padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px);background:radial-gradient(110% 70% at 15% -10%,#17110a,#030304 58%)}
+::selection{background:rgba(255,184,92,.3)}
+*{scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.16) transparent}
+#top{position:relative;z-index:3;gap:14px;background:linear-gradient(rgba(14,11,8,.82),rgba(5,5,6,.6));backdrop-filter:blur(20px);border-bottom:0}
+#top:after{content:"";position:absolute;inset:auto 0 0;height:1px;background:linear-gradient(90deg,transparent,rgba(255,184,92,.55) 30%,rgba(255,255,255,.12) 70%,transparent)}
+.lg{display:flex;align-items:center;gap:10px;font-size:16px;letter-spacing:-.02em}
+.lg i{width:15px;height:15px;border-radius:50%;background:#000;box-shadow:0 0 0 1.5px rgba(255,205,140,.95),0 0 14px 2px rgba(255,150,60,.55)}
+.pill{padding:4px 12px;border:1px solid var(--ln);border-radius:99px;background:rgba(255,255,255,.03)}
+#side{position:relative;z-index:2;padding:14px 10px;background:linear-gradient(180deg,rgba(255,244,225,.03),transparent 45%)}
+.nv{border-radius:11px}.nv svg{transition:.25s}
+.nv.on{background:linear-gradient(90deg,rgba(255,184,92,.15),rgba(255,184,92,.02));box-shadow:inset 0 0 0 1px rgba(255,184,92,.16)}
+.nv.on svg{color:var(--am);filter:drop-shadow(0 0 6px rgba(255,184,92,.75))}
+.nv.on:before{left:-10px;top:9px;bottom:9px;box-shadow:0 0 12px 1px var(--am)}
+.v{padding:34px 40px}
+h2{font-weight:300;font-size:34px;letter-spacing:-.04em;line-height:1.1}
+.sub{margin:8px 0 24px}.sim{background:rgba(255,184,92,.07)}
+.pn{position:relative;background:linear-gradient(160deg,rgba(255,244,225,.075),rgba(255,244,225,.012) 42%,rgba(8,8,10,.6));border:0;border-radius:18px;padding:22px;box-shadow:var(--shd),inset 0 1px 0 rgba(255,236,205,.07);backdrop-filter:blur(24px) saturate(1.35)}
+.pn:before{content:"";position:absolute;inset:0;padding:1px;border-radius:inherit;background:linear-gradient(160deg,rgba(255,225,180,.5),rgba(255,225,180,.05) 38%,rgba(255,184,92,.18));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;pointer-events:none}
+.pn h3{margin-bottom:12px}.row{padding:13px 0}
+.btn{padding:7px 15px;border-radius:10px;background:rgba(255,255,255,.03)}
+.btn:hover{background:rgba(255,184,92,.09);transform:translateY(-1px)}
+.btn.p{background:linear-gradient(180deg,#ffcf8d,#ff9e3e);border-color:transparent;font-weight:500;box-shadow:0 10px 26px -12px rgba(255,150,50,.9),inset 0 1px 0 rgba(255,255,255,.55)}
+.btn.p:hover{background:linear-gradient(180deg,#ffd9a2,#ffab52);color:#1a1006}
+.chip{background:rgba(255,255,255,.03)}.chip.on{background:rgba(255,184,92,.1);box-shadow:0 0 20px -8px rgba(255,150,60,.8)}
+.ic{border-radius:12px;background:linear-gradient(145deg,rgba(255,184,92,.18),rgba(255,255,255,.02))}
+.tg.on{background:rgba(255,184,92,.14);box-shadow:0 0 14px -3px rgba(255,184,92,.8)}
+svg.sk{filter:drop-shadow(0 0 6px rgba(255,184,92,.55))}
+#cmd{padding:6px 28px 18px}
+#cb{padding:7px 8px 7px 18px;border-radius:20px;background:linear-gradient(180deg,rgba(255,244,225,.07),rgba(10,10,12,.82));box-shadow:0 26px 60px -26px #000,inset 0 1px 0 rgba(255,236,205,.13)}
+#cb:focus-within{border-color:rgba(255,184,92,.55);box-shadow:0 0 0 4px rgba(255,184,92,.07),0 0 64px -14px rgba(255,150,60,.65),inset 0 1px 0 rgba(255,236,205,.18)}
+#cb [type=submit]{background:linear-gradient(180deg,#ffcf8d,#ff9e3e);color:#1a1006!important;border-radius:13px;box-shadow:0 8px 20px -8px rgba(255,150,50,.9)}
+#toast{border-radius:12px;backdrop-filter:blur(14px)}
+#vig,#grain{position:absolute;inset:0;pointer-events:none}
+#vig{background:radial-gradient(ellipse at 50% 46%,transparent 50%,rgba(0,0,0,.66) 100%)}
+#grain{opacity:.17;mix-blend-mode:overlay;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+#tip{position:absolute;z-index:2;pointer-events:none;background:rgba(10,10,12,.86);backdrop-filter:blur(12px);border:1px solid var(--ln);padding:6px 11px;border-radius:10px;font-size:12px;opacity:0;transition:opacity .15s;white-space:nowrap}
+#tip i{display:block;font-style:normal;color:var(--am);font-size:10px;margin-top:1px}
+.hi{z-index:1}.hi:before{content:"";position:absolute;inset:-70px -90px -50px -70px;z-index:-1;background:radial-gradient(closest-side,rgba(3,3,4,.72),transparent)}
+.hi h1{font-size:clamp(36px,5.4vw,74px)}
+#cl{position:absolute;left:30px;top:20px;display:flex;gap:6px;flex-wrap:wrap;max-width:min(64%,680px)}
+#cl .chip{display:flex;align-items:center;gap:7px;background:rgba(10,10,12,.55);backdrop-filter:blur(14px)}
+#cl .chip small{display:inline;font-size:11px;opacity:.6}
+#cl .chip:hover{color:var(--ink);border-color:rgba(255,184,92,.4)}
+#sim,#zm{border-radius:14px;padding:3px;gap:2px;backdrop-filter:blur(18px);box-shadow:0 18px 40px -20px #000}
+#sim button{border-radius:11px;padding:7px 13px;transition:.25s}
+#sim button.on{color:var(--am);background:rgba(255,184,92,.14);box-shadow:inset 0 0 0 1px rgba(255,184,92,.3)}
+#zm{position:absolute;right:26px;bottom:78px;display:flex;border:1px solid var(--ln);background:rgba(10,10,12,.55)}
+#zm .ib.on{color:var(--am);background:rgba(255,184,92,.12)}
+#sim,#zm{transition:opacity .3s}
+body:has(#cmd.open) #sim,body:has(#cmd.live) #sim{opacity:0;pointer-events:none}
+@media(max-width:780px){#app,#app.min{--sw:56px}.lb,.hm,#sim,.tip,#zm{display:none}.two{grid-template-columns:1fr}.v{padding:20px 16px}.hi{left:18px;bottom:18px}#cmd{padding:8px 12px 12px}}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+/* ===== liquid glass layer ===== */
+:root{--hl:rgba(255,236,205,.16);--spr:cubic-bezier(.32,1.28,.5,1);--eas:cubic-bezier(.2,.8,.2,1)}
+#app{display:block;position:fixed;inset:0}#top,#side,.tip{display:none}
+#main{position:absolute;inset:0}
+#amb{position:absolute;inset:0;pointer-events:none;mix-blend-mode:screen;background:radial-gradient(34% 44% at 50% 50%,rgba(255,150,60,.085),transparent 72%)}
+.pn,#nav,.isl,#sim,#zm,#cl .chip,#toast,#tip{background:linear-gradient(155deg,rgba(255,244,225,.1),rgba(255,244,225,.025) 46%,rgba(14,11,8,.55));-webkit-backdrop-filter:blur(26px) saturate(1.5);backdrop-filter:blur(26px) saturate(1.5);box-shadow:0 30px 70px -32px #000,inset 0 1px 0 var(--hl),inset 0 0 0 1px rgba(255,236,205,.06)}
+.ko{width:14px;height:14px;border-radius:50%;flex:none;background:#000;box-shadow:0 0 0 1.5px rgba(255,205,140,.95),0 0 14px 2px rgba(255,150,60,.55)}
+/* navigation island */
+#nav{position:fixed;z-index:40;top:max(16px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:318px;height:46px;border-radius:34px;overflow:hidden;transition:width .6s var(--spr),height .6s var(--spr)}
+#nav.open{width:min(380px,calc(100vw - 24px));height:min(540px,calc(100vh - 32px))}
+.np{display:flex;align-items:center;gap:10px;width:100%;height:46px;padding:0 20px;white-space:nowrap;font-size:11px;letter-spacing:.16em;text-transform:uppercase}
+.np b{font-weight:700;letter-spacing:.2em}.bu{color:var(--am)}.np em{margin-left:auto;font-style:normal;letter-spacing:.04em;text-transform:none;color:var(--am);font-size:11.5px}
+#nvl{height:calc(100% - 46px);overflow:auto;padding:4px 10px 12px;visibility:hidden;opacity:0;transform:translateY(-8px);transition:opacity .3s,transform .6s var(--spr),visibility 0s .4s}
+#nav.open #nvl{visibility:visible;opacity:1;transform:none;transition-delay:.1s,.1s,0s}
+.nv{display:flex;align-items:center;gap:14px;width:100%;height:44px;padding:0 16px;border-radius:22px;font-size:14.5px;color:var(--dim);transition:background .25s,color .25s}
+.nv em{margin-left:auto;font-style:normal;font-size:11px;opacity:.4}.nv:hover{background:rgba(255,255,255,.06);color:var(--ink)}
+.nv.on{background:rgba(255,184,92,.13);box-shadow:inset 0 0 0 1px rgba(255,184,92,.2);color:var(--ink)}.nv.on:before{display:none}
+.sx{height:1px;margin:1px 18px;background:var(--ln)}
+/* command island */
+#cmd{position:fixed;z-index:40;left:50%;bottom:max(20px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(580px,calc(100vw - 24px));transition:width .6s var(--spr)}
+#cmd.open,#cmd.live{width:min(740px,calc(100vw - 24px))}
+.isl{border-radius:34px;overflow:hidden;transition:box-shadow .5s}
+#cmd.open .isl,#cmd.live .isl{box-shadow:0 40px 90px -30px #000,0 0 0 1px rgba(255,184,92,.22),0 0 80px -24px rgba(255,150,60,.5),inset 0 1px 0 var(--hl)}
+.cx{display:grid;grid-template-rows:0fr;max-height:min(54vh,430px);transition:grid-template-rows .6s var(--spr)}
+#cmd.open .cx,#cmd.live .cx{grid-template-rows:1fr}
+.cxi{min-height:0;overflow:hidden;padding:0 24px;opacity:0;transition:opacity .35s,padding .6s var(--spr)}
+#cmd.open .cxi,#cmd.live .cxi{opacity:1;padding:20px 24px 6px;overflow:auto}
+.cs{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--am);margin-bottom:6px}.cs .ko{width:12px;height:12px}
+#cmd.live .cs .ko{animation:pl 1.2s infinite}.cs .th{opacity:0;transition:opacity .3s}body[data-s=thinking] .cs .th{opacity:1}
+.pm{padding:9px 15px;border-radius:20px;font-size:13.5px;max-width:86%;width:fit-content;margin:6px 0;background:rgba(255,255,255,.06)}.pm.u{margin-left:auto;background:rgba(255,184,92,.14)}
+#sg{margin:10px 0}#sg button{padding:6px 13px}
+#crc{margin-top:10px;padding:10px 0 6px;border-top:1px solid var(--ln);display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--dim)}#crc b{color:var(--am);font-weight:500;margin-right:8px}
+#cb,#cb:focus-within{display:flex;align-items:center;gap:4px;height:58px;padding:0 9px 0 20px;background:none;border:0;border-radius:0;box-shadow:none}
+#cb .ko{margin-right:10px}#in{font-size:15.5px}#cb [type=submit]{width:40px;height:40px;border-radius:50%}
+#toast{border-radius:99px;bottom:calc(100% + 12px)}
+/* soft geometry */
+.ib{border-radius:50%;transition:transform .45s var(--spr),background .25s,color .25s}.ib:hover{transform:scale(1.1)}
+.btn,.sb{border-radius:99px}.btn{padding:8px 18px}.sb{height:46px;padding:0 20px}
+.pn{border-radius:30px;padding:26px}.pn h3{font-size:12.5px;margin-bottom:14px}
+pre{border-radius:20px}.tool{border-radius:22px}kbd{border-radius:8px}#tip{border-radius:14px}
+/* full-screen workspaces */
+.v{padding:100px max(28px,calc((100% - 1000px)/2)) 170px;transform:translateY(16px) scale(.985);transition:opacity .45s var(--eas),transform .7s var(--spr),visibility .45s}.v.on{transform:none}
+#main.bg #vig{background:radial-gradient(ellipse at 50% 40%,rgba(3,3,4,.4),rgba(0,0,0,.82))}
+h2{font-size:40px}
+/* overview composition */
+#cl{left:50%;top:76px;transform:translateX(-50%);justify-content:center;max-width:min(760px,calc(100vw - 56px))}
+#cl .chip{padding:7px 14px;font-size:12.5px;transition:transform .45s var(--spr),color .2s}#cl .chip:hover{transform:translateY(-2px)}
+#zm{right:28px;bottom:auto;top:50%;transform:translateY(-50%);flex-direction:column;border-radius:99px;padding:5px}
+#sim{left:50%;right:auto;bottom:96px;transform:translateX(-50%);border-radius:99px;padding:4px}#sim button{border-radius:99px}
+/* groq */
+.cs .md{margin-left:auto;font-size:11px;color:var(--dim);letter-spacing:.02em}
+.m .bb{white-space:pre-wrap;overflow-wrap:anywhere}
+.gs.ok{color:var(--ok)}.gs.bad{color:#ff9b85}
+.gr .sb{margin:0;flex:1;min-width:0;width:auto;height:42px}.gr select.sb{width:100%;appearance:none;-webkit-appearance:none;cursor:pointer;background-image:linear-gradient(45deg,transparent 50%,var(--dim) 50%),linear-gradient(135deg,var(--dim) 50%,transparent 50%);background-position:calc(100% - 22px) 50%,calc(100% - 16px) 50%;background-size:6px 6px;background-repeat:no-repeat}
+.gr option{background:#0d0d10;color:var(--ink)}
+/* sections */
+#msgs{margin:0 auto}.m{display:flex;flex-direction:column;align-items:flex-start;border:0;padding:9px 0;gap:5px}.m.u{align-items:flex-end}
+.m .bb{max-width:min(560px,86%);padding:12px 18px;border-radius:24px;background:rgba(255,255,255,.06)}.m.u .bb{background:rgba(255,184,92,.15)}
+.m>span{padding:0 10px}.m .th{display:inline-block;padding:14px 18px;border-radius:24px;background:rgba(255,255,255,.06)}.m pre,.m .tool{width:min(560px,100%)}
+.scr{height:290px;border-radius:26px;place-items:end center;padding-bottom:14px}
+.scr:before,.scr:after{content:"";position:absolute;border-radius:16px;background:rgba(255,255,255,.04);box-shadow:inset 0 0 0 1px rgba(255,236,205,.1),inset 0 20px 0 rgba(255,255,255,.04)}
+.scr:before{left:8%;top:12%;width:48%;height:58%}.scr:after{right:7%;top:26%;width:32%;height:48%}
+.g3{grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:18px}
+.pn.ap{flex-direction:column;text-align:center;padding:28px 18px;gap:12px;transition:transform .5s var(--spr)}.pn.ap:hover{transform:translateY(-5px) scale(1.02)}
+.ap .ic{width:76px;height:76px;border-radius:24px;font-size:28px}.ap small{display:block}
+.ar{font-size:0;width:26px;height:1px;background:linear-gradient(90deg,rgba(255,184,92,.6),rgba(255,184,92,.15))}
+.fl .chip{padding:9px 16px}
+.e,.e:last-child{padding:14px 18px;margin-bottom:10px;border-radius:20px;background:rgba(255,255,255,.035)}.e:last-child{margin:0}
+.stg{display:grid;gap:16px;max-width:680px;margin:0 auto}
+@media(max-width:780px){#cl{display:none}#nav{width:min(300px,calc(100vw - 24px))}}
+</style></head>
+<body data-s="idle">
+<div id="app">
+<main id="main"><canvas id="core" aria-label="Flint knowledge map: notes orbiting a black hole. Drag to rotate, scroll to zoom, click a label to fly in."></canvas><div id="amb"></div><div id="vig"></div><div id="grain"></div><div id="tip"></div></main>
+<nav id="nav" aria-label="Sections"><button class="np" aria-expanded="false" aria-controls="nvl"><i class="ko"></i><b>Flint</b><span class="bu">&bull;</span><span>System online</span><em id="sl">Idle</em></button><div id="nvl"></div></nav>
+<div id="cmd"><div id="toast" role="status"></div><div class="isl"><div class="cx"><div class="cxi"><div class="cs"><i class="ko"></i><span id="cst">Ready</span><span class="th"><i></i><i></i><i></i></span><span id="mdl" class="md"></span></div><div id="cpv"></div><span id="at" class="chip on" hidden></span><div id="sg"></div><div id="crc"></div></div></div>
+<form id="cb"><i class="ko"></i><input id="in" autocomplete="off" spellcheck="false" placeholder="Ask Flint anything..." aria-label="Command">
+<button class="ib" type="button" data-a="att" title="Attach a file (stays in your browser)" aria-label="Attach"><svg viewBox="0 0 24 24"><path d="M20 11l-8 8a5 5 0 01-7-7l8-8a3.5 3.5 0 015 5l-8 8a2 2 0 01-3-3l7-7"/></svg></button>
+<button class="ib" id="mic" type="button" data-a="mic" title="Simulate voice input" aria-label="Microphone"><svg viewBox="0 0 24 24"><path d="M12 4a3 3 0 00-3 3v5a3 3 0 006 0V7a3 3 0 00-3-3zM6 12a6 6 0 0012 0M12 18v3"/></svg></button>
+<kbd id="kb"></kbd>
+<button class="ib" type="submit" title="Send" aria-label="Send" style="color:var(--am)"><svg viewBox="0 0 24 24"><path d="M21 3L3 11l7 3 3 7z"/></svg></button></form></div>
+<input type="file" id="fi" hidden></div>
+</div>
+<script>
+'use strict';
+/* ============ state ============ */
+const $=(q,e=document)=>e.querySelector(q),$$=(q,e=document)=>[...e.querySelectorAll(q)];
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const NAME='Eun',PH='Ask Flint anything...',BUSY='Flint is busy. Try again in a moment.',KEY='flint.proto.v1',MAC=/Mac/.test(navigator.platform);
+const DEF={min:0,gl:1,rot:1,mo:1,dense:0,ask:0,sug:1};
+let set={...DEF};try{set={...DEF,...JSON.parse(localStorage[KEY]||'{}')}}catch(e){}
+const save=()=>{try{localStorage[KEY]=JSON.stringify(set)}catch(e){}};
+/* Groq */
+const GKEY='flint.groq.v1',GURL='https://api.groq.com/openai/v1',GM_DEF=['llama-3.3-70b-versatile','llama-3.1-8b-instant','openai/gpt-oss-120b','openai/gpt-oss-20b'];
+let G={key:'',model:GM_DEF[0],list:[]};try{G={...G,...JSON.parse(localStorage[GKEY]||'{}')}}catch(e){}
+let gst={t:G.key?'Key saved, not tested yet':'Not connected',k:''};
+const gStore=()=>{try{localStorage[GKEY]=JSON.stringify(G)}catch(e){toast('Could not save in this browser')}};
+const mdl=()=>{const e=$('#mdl');e&&(e.textContent=G.key?'Groq / '+G.model.split('/').pop():'Groq not connected')};
+function gstat(t,k){gst={t,k:k||''};const e=$('#gs');if(e){e.textContent=t;e.className='gs '+gst.k}}
+const gerr=e=>e.name==='AbortError'?'Groq took too long to respond. Try again.':e.status===401?'Groq rejected this API key. Check it and try again.':e.status===429?'Groq rate limit reached. Wait a moment and try again.':(e.status===404||(e.status===400&&/model/i.test(e.message)))?`Model "${G.model}" is not available for this key. Pick another in Settings.`:e.status?'Groq error: '+e.message:'Could not reach Groq. Check your connection.';
+async function groq(messages,signal){
+ const body={model:G.model,messages,temperature:.5,max_completion_tokens:1200,response_format:{type:'json_object'}};
+ if(/gpt-oss/.test(G.model))body.reasoning_effort='low';
+ const r=await fetch(GURL+'/chat/completions',{method:'POST',signal,headers:{'Content-Type':'application/json',Authorization:'Bearer '+G.key},body:JSON.stringify(body)});
+ if(!r.ok){let d='';try{d=(await r.json()).error.message}catch(_){}const e=new Error(d||'HTTP '+r.status);e.status=r.status;throw e}
+ const j=await r.json();return(j.choices&&j.choices[0]&&j.choices[0].message.content)||''}
+async function gtest(){if(!G.key)return toast('Add your API key first');gstat('Testing...','');
+ const ac=new AbortController(),to=setTimeout(()=>ac.abort(),15000);
+ try{const r=await fetch(GURL+'/models',{headers:{Authorization:'Bearer '+G.key},signal:ac.signal});
+  if(!r.ok){const e=new Error(r.statusText);e.status=r.status;throw e}
+  const j=await r.json(),ids=(j.data||[]).map(m=>m.id).filter(id=>!/whisper|tts|guard|embed|orpheus|playai/i.test(id)).sort();
+  if(ids.length){G.list=ids;if(!ids.includes(G.model))G.model=ids.includes(GM_DEF[0])?GM_DEF[0]:ids[0];gStore()}
+  gstat('Connected. '+ids.length+' models available.','ok');mdl();if(S.view==='settings')R('settings')}
+ catch(e){gstat(gerr(e),'bad')}finally{clearTimeout(to)}}
+const hm=()=>new Date().toTimeString().slice(0,5),hms=()=>new Date().toTimeString().slice(0,8);
+const S={state:'idle',view:'overview',busy:0,mic:0,att:0,q:'',cat:0,org:0,wi:0,say:'Idle. Ready for your instruction.',recent:['Discord','VS Code'],
+ apps:[['Chrome',1],['Discord',1],['Spotify',0],['VS Code',1],['Terminal',0],['File Manager',0]].map(([n,r])=>({n,r})),
+ hist:[['21:02','Application','Application launch requested: Discord','Done'],['20:48','Files','File organization prepared: Downloads','Pending'],['20:31','System','System information retrieved','Done'],['19:57','Browser','Browser automation prepared','Pending'],['19:20','Development','Development environment initialized','Done']].map(([t,c,x,s])=>({t,c,x,s})),
+ msgs:[],ex:['Understanding instruction','Identifying target application','Preparing operation','Executing action','Verifying result'].map(x=>({x,s:0}))};
+const ST={idle:[1,.55,'Idle'],listening:[.7,.9,'Listening'],thinking:[3.2,1.15,'Thinking'],executing:[2.2,1.4,'Executing'],completed:[1,.8,'Completed']};
+function setS(s){S.state=s;C.tsp=ST[s][0];C.tgl=ST[s][1];document.body.dataset.s=s;$('#sl').textContent=ST[s][2];isl(s);
+ $$('#sim button').forEach(b=>b.classList.toggle('on',b.dataset.v===s));
+ if(s==='completed'){C.flash=1;clearTimeout(S.tm);S.tm=setTimeout(()=>S.state==='completed'&&setS('idle'),1700)}}
+const say=t=>{S.say=t;const e=$('#say');if(e)e.textContent=t};
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2200)}
+const rh=()=>S.view==='history'&&R('history');
+function hist(c,x,s){const e={t:hm(),c,x,s};S.hist.unshift(e);rh();return e}
+function job(cat,x,ms,fn){if(S.busy)return toast(BUSY);S.busy=1;const e=hist(cat,x,'Pending');setS('executing');
+ setTimeout(()=>{setS('completed');e.s='Done';S.busy=0;rh();fn&&fn()},ms)}
+function play(st,draw,done){let i=0;(function n(){if(i>=st.length)return done&&done();st[i].s=1;draw();
+ setTimeout(()=>{st[i].s=2;st[i].ts=hms();draw();i++;setTimeout(n,180)},650)})()}
+
+/* ============ Flint space map, ported from use_for_overview.html ============ */
+const C={tsp:1,tgl:.55,flash:0},APP=S;
+const{build,fit,frame}=(()=>{
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const cv=$('#core'),ctx=cv.getContext('2d');
+const bl=[0,1].map(()=>document.createElement('canvas')),bc=bl.map(c=>c.getContext('2d'));
+bc.forEach(c=>c.imageSmoothingQuality='high');
+let W,H;
+function fit(){const d=Math.min(devicePixelRatio||1,2);const r=$('#main').getBoundingClientRect();W=Math.max(1,r.width|0);H=Math.max(1,r.height|0);cv.width=W*d;cv.height=H*d;ctx.setTransform(d,0,0,d,0,0);
+  bl[0].width=Math.max(1,W/4|0);bl[0].height=Math.max(1,H/4|0);bl[1].width=Math.max(1,W/12|0);bl[1].height=Math.max(1,H/12|0)}
+let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+const gauss=()=>(rnd()+rnd()+rnd()+rnd()-2)*1.7;
+/* ---- data ---- */
+const CL=[
+ {n:'Recon',a:['Subdomain','Asset graph','Wayback','Port sweep','DNS'],b:['takeover notes','fingerprints','wordlist','pivot','trick']},
+ {n:'Bug reports',a:['IDOR','SSRF','Stored XSS','Race condition','Auth bypass'],b:['write-up','triage','payout log','duplicate?','retest']},
+ {n:'Payloads',a:['JWT','SQLi','Template inj.','Polyglot','CORS'],b:['cheatsheet','bypass','one-liner','filter evasion','PoC']},
+ {n:'Projects',a:['Flint bot','Pastebin','ASCII site','Fighter game','Shop bot'],b:['roadmap','bug list','design','ship it','refactor']},
+ {n:'Decisions',a:['Stack','Pricing','Scope','Hosting','Naming'],b:['rationale','trade-off','revisit','final call','options']},
+ {n:'Reading',a:['Threat model','OWASP','CVE','Conference talk','Paper'],b:['highlights','summary','to try','quote','follow-up']}
+];
+const S=[],E=[];
+CL.forEach((c,i)=>{
+  const ang=i/CL.length*Math.PI*2+.4,R=250+rnd()*70;
+  c.R=R;c.ang=ang;c.sp=.032*Math.pow(R/250,-1.5)*(.85+(i%3)*.12);
+  c.x=Math.cos(ang)*R;c.y=gauss()*40;c.z=Math.sin(ang)*R;c.cnt=0;c.start=S.length;
+  const m=170+Math.floor(rnd()*160);
+  for(let k=0;k<m;k++){const ox=gauss()*58,oy=gauss()*34,oz=gauss()*58;S.push({ox,oy,oz,x:c.x+ox,y:c.y+oy,z:c.z+oz,c:i,r:rnd(),ph:rnd()*6.28,tw:.5+rnd()*2,k:S.length});c.cnt++}
+  c.end=S.length;
+});
+for(let i=0;i<650;i++){const a=rnd()*6.28,r=120+rnd()*480,x=Math.cos(a)*r+gauss()*40,y=gauss()*120,z=Math.sin(a)*r+gauss()*40,R0=Math.hypot(x,z);
+  S.push({x,y,z,c:-1,r:rnd()*.4,ph:rnd()*6.28,tw:.5+rnd()*2,k:S.length,R0,a0:Math.atan2(z,x),w0:.03*Math.pow(R0/250,-1.5)})}
+CL.forEach(c=>{for(let i=c.start;i<c.end;i++){let best=-1,bd=2600;for(let t=0;t<9;t++){const j=c.start+Math.floor(rnd()*(c.end-c.start));if(j===i)continue;const dx=S[i].x-S[j].x,dy=S[i].y-S[j].y,dz=S[i].z-S[j].z,d=dx*dx+dy*dy+dz*dz;if(d<bd){bd=d;best=j}}if(best>=0)E.push([i,best])}});
+/* accretion disk: Rs=13, shadow ~2.6Rs=34, ISCO 3Rs=39 */
+const RIN=39,ROUT=150,D=[];
+const build=()=>{D.length=0;for(let i=0;i<(set.dense?6500:3600);i++){const u=rnd(),r=RIN+u*u*(ROUT-RIN),vv=.5*Math.sqrt(RIN/r);
+  D.push({r,a:rnd()*6.283,w:230/Math.pow(r,1.5),y:gauss()*(.6+r*.03),b:.55+rnd()*.45,t0:Math.pow(RIN/r,.75),vv,g:Math.sqrt(1-vv*vv),lg:Math.log(r/RIN)})}};build();
+const CO=[];for(let i=0;i<6;i++)CO.push({R:380+rnd()*260,inc:(rnd()-.5)*1.4,node:rnd()*6.28,a:rnd()*6.28,sp:.12+rnd()*.18});
+/* distant stars (incl. a tilted galactic band) */
+const DS=[];for(let i=0;i<3800;i++){let y=rnd()*2-1;const a=rnd()*6.283,band=i%3===0;if(band)y=gauss()*.14;const q=Math.sqrt(1-y*y);let x=q*Math.cos(a),z=q*Math.sin(a);
+  if(band){const c=Math.cos(.55),s=Math.sin(.55),y2=y*c-z*s;z=y*s+z*c;y=y2}
+  const m=rnd();DS.push({x,y,z,a:.14+m*m*.7,s:m>.93?1.7:1,c:m>.95?'#ffd9a8':m>.82?'#bcd0ff':'#e4e8f4'})}
+/* blackbody-ish palette, cool (red) to hot (blue-white) */
+const PL=40,ST=[[0,[90,20,8]],[.3,[255,110,40]],[.55,[255,185,105]],[.8,[255,236,205]],[1.1,[226,236,255]],[1.6,[170,200,255]]],PAL=[];
+for(let i=0;i<PL;i++){const v=i/(PL-1)*1.6;let j=0;while(j<ST.length-2&&v>ST[j+1][0])j++;const a=ST[j],b=ST[j+1],f=Math.max(0,Math.min(1,(v-a[0])/(b[0]-a[0])));PAL.push('rgb('+a[1].map((c,n)=>Math.round(c+(b[1][n]-c)*f)).join()+')')}
+/* ---- camera ---- */
+const PIT=.3;
+const cam={yaw:.5,pitch:PIT,dist:760,tx:0,ty:0,tz:0};
+const goal={dist:760,tx:0,ty:0,tz:0};
+let focus=-1,paused=false,drag=null,spin=.045,last=0,fpsT=0,frames=0,t0=performance.now(),mx=-99,my=-99;
+let px,py,pz,ps,hv=false,hx=0,hy=0,hs=1,hz=0,dE=36,orb=0,T=0,ie=0,hov=null,hd=14,labels=[];
+const F=()=>Math.min(W,H*1.35)*1.15;
+function P(x,y,z){x-=cam.tx;y-=cam.ty;z-=cam.tz;
+  const cy=Math.cos(cam.yaw),sy=Math.sin(cam.yaw),cp=Math.cos(cam.pitch),sp=Math.sin(cam.pitch);
+  const x1=x*cy+z*sy,z1=-x*sy+z*cy,y1=y*cp-z1*sp;let z2=y*sp+z1*cp+cam.dist;
+  if(z2<30)return false;ps=F()/z2;px=W/2+x1*ps;py=H/2+y1*ps;pz=z2;return true}
+/* gravitational lens: pushes background points outward (point-lens image), returns brightness boost */
+function lens(w){const dx=px-hx,dy=py-hy,d=Math.hypot(dx,dy)||1,d2=(d+Math.sqrt(d*d+4*dE*dE))/2,k=1+(d2/d-1)*w;px=hx+dx*k;py=hy+dy*k;return 1+2.2*w*Math.exp(-(d2-dE)/(9*hs))}
+let gk=1,spd=1,gl=.55,pu=[],lp=0;
+const tip=$('#tip'),zf=f=>goal.dist=Math.max(140,Math.min(1500,goal.dist*f)),rel=e=>{const b=cv.getBoundingClientRect();return[e.clientX-b.left,e.clientY-b.top]};
+C.cl=()=>(focus>=0?`<button class="chip on" data-a="map" data-v="-1">&larr; ${CL[focus].n}</button>`:'')+CL.map((c,i)=>i===focus?'':`<button class="chip" data-a="map" data-v="${i}">${c.n}<small>${c.cnt}</small></button>`).join('');
+C.focus=i=>{focus=i;if(i<0)Object.assign(goal,{dist:760,tx:0,ty:0,tz:0});else{const c=CL[i];Object.assign(goal,{dist:300,tx:c.x,ty:c.y,tz:c.z})}const e=$('#cl');if(e)e.innerHTML=C.cl()};
+C.zm=v=>{if(v==='in')zf(.75);else if(v==='out')zf(1/.75);else if(v==='rs'){C.focus(-1);cam.pitch=PIT;cam.yaw=.5}else{paused=!paused;const b=$('#zm [data-v=ps]');b&&b.classList.toggle('on',paused)}};
+cv.addEventListener('wheel',e=>{e.preventDefault();goal.dist=Math.min(1500,Math.max(140,goal.dist*(1+e.deltaY*.0012)))},{passive:false});
+cv.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,m:0};cv.setPointerCapture(e.pointerId)});
+cv.addEventListener('pointermove',e=>{[mx,my]=rel(e);if(drag){const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.m+=Math.abs(dx)+Math.abs(dy);cam.yaw-=dx*.005;cam.pitch=Math.max(-1.3,Math.min(1.3,cam.pitch+dy*.004));drag.x=e.clientX;drag.y=e.clientY}});
+cv.addEventListener('pointerup',e=>{if(drag&&drag.m<6){const[x,y]=rel(e);for(const l of labels)if(Math.abs(x-l.x)<l.w&&Math.abs(y-l.y)<22){C.focus(l.i);break}}drag=null});
+cv.addEventListener('pointerleave',()=>{mx=my=-99});
+cv.addEventListener('dblclick',()=>C.zm('rs'));
+function far(){const cy=Math.cos(cam.yaw),sy=Math.sin(cam.yaw),cp=Math.cos(cam.pitch),sp=Math.sin(cam.pitch),f=F()*.9;
+  for(const q of DS){const x1=q.x*cy+q.z*sy,z1=-q.x*sy+q.z*cy,y1=q.y*cp-z1*sp,z2=q.y*sp+z1*cp;if(z2<.1)continue;
+    px=W/2+x1/z2*f;py=H/2+y1/z2*f;if(px<-30||px>W+30||py<-30||py>H+30)continue;
+    const bo=hv?lens(1):1,z=q.s*(1+(bo-1)*.4);ctx.globalAlpha=Math.min(1,q.a*bo*ie);ctx.fillStyle=q.c;ctx.fillRect(px-z/2,py-z/2,z,z)}
+  ctx.globalAlpha=1}
+function stars(pass){
+  for(const s of S){if(!P(s.x,s.y,s.z))continue;
+    const fr=!hv||pz<=hz;if(fr!==(pass===1))continue;
+    const bo=fr?1:lens(Math.max(0,Math.min(1,(pz-hz)/90)));
+    const dim=focus<0||s.c===focus?1:.22,tw=.72+.28*Math.sin(T*s.tw+s.ph);
+    const a=Math.min(1,520/pz)*tw*dim*ie*(s.c<0?.55:1)*Math.min(2.5,bo),z=Math.max(.8,(.7+s.r*1.5)*ps*2.4);
+    ctx.globalAlpha=Math.min(1,a);ctx.fillStyle=s.r>.85?'#fff4dc':s.r>.5?'#e9e4ff':'#d6d9e6';ctx.fillRect(px-z/2,py-z/2,z,z);
+    if(s.c>=0&&dim===1){const d=Math.hypot(px-mx,py-my);if(d<hd){hd=d;hov=s;s._x=px;s._y=py}}}
+  ctx.globalAlpha=1}
+/* disk pass 0: far side + lensed arcs (before shadow); pass 1: near side (after shadow) */
+function disk(pass){
+  const cy=Math.cos(cam.yaw),sy=Math.sin(cam.yaw),cp=Math.cos(cam.pitch);
+  for(const d of D){
+    const x=Math.cos(d.a)*d.r,z=Math.sin(d.a)*d.r,u=x*cy+z*sy,wd=-x*sy+z*cy;
+    if((wd>=0)!==(pass===0))continue;
+    const bt=-(u/d.r)*d.vv*cp,dl=d.g/(1-bt),md=.62+.38*Math.sin(2*(d.a-orb*.35)+4.5*d.lg);
+    const al=Math.min(1,(.14+.9*d.t0*d.t0)*d.b*Math.pow(dl,2.4)*md*ie*gk);
+    ctx.fillStyle=PAL[Math.min(PL-1,Math.max(0,(d.t0*Math.pow(dl,.9)/1.6*(PL-1))|0))];
+    if(P(x,d.y,z)){const q=Math.max(.7,1.6*ps);ctx.globalAlpha=al;ctx.fillRect(px-q/2,py-q/2,q,q)}
+    if(pass===0&&hv){const s_=u/d.r,c_=wd/d.r,rho=d.r*cp+36*(1-cp),r2=36+(d.r-RIN)*.12,q=Math.max(.7,1.4*hs);
+      ctx.globalAlpha=al*.9;ctx.fillRect(hx+rho*s_*hs-q/2,hy-rho*c_*hs-q/2,q,q);
+      ctx.globalAlpha=al*.3;ctx.fillRect(hx+r2*s_*hs-q/2,hy+r2*c_*hs-q/2,q,q)}}
+  ctx.globalAlpha=1}
+function jets(){for(let j=0;j<2;j++){const sg=j?-1:1;for(let i=0;i<150;i++){
+  const h=(i*.6180339+orb*.09)%1,az=i*2.399+h*7,rho=1.5+h*h*30;
+  if(!P(Math.cos(az)*rho,sg*(36+h*430),Math.sin(az)*rho))continue;
+  ctx.globalAlpha=Math.pow(1-h,1.7)*Math.min(1,h*8)*.5*ie*gk*(.6+.4*Math.sin(T*3+i));ctx.fillStyle=h<.45?'#cfe0ff':'#8c9eff';
+  const q=Math.max(.7,1.5*ps*(1.1-h*.6));ctx.fillRect(px-q/2,py-q/2,q,q)}}ctx.globalAlpha=1}
+function frame(now){
+  requestAnimationFrame(frame);
+  const dt=Math.min(.05,(now-last)/1000||0);last=now;T=(now-t0)/1000;
+  
+  ie=reduce?1:1-Math.pow(1-Math.min(1,T/3.4),3);
+  const k2=1-Math.pow(.03,dt);spd+=(C.tsp-spd)*k2;gl+=(C.tgl-gl)*k2;C.flash=Math.max(0,C.flash-dt*.8);gk=Math.min(1.8,(.45+gl*.8)*set.gl+C.flash*.5);const sim=paused||reduce?0:dt*spd*(set.mo?1:.2);
+  if(set.rot&&!paused&&!reduce&&!drag&&focus<0)cam.yaw+=spin*dt;
+  orb+=sim;
+  CL.forEach(c=>{const a=c.ang+orb*c.sp;c.x=Math.cos(a)*c.R;c.z=Math.sin(a)*c.R});
+  for(const s of S){if(s.c>=0){const c=CL[s.c];s.x=c.x+s.ox;s.y=c.y+s.oy;s.z=c.z+s.oz}else{const a=s.a0+orb*s.w0;s.x=Math.cos(a)*s.R0;s.z=Math.sin(a)*s.R0}}
+  for(const d of D)d.a+=sim*d.w;
+  if(focus>=0){const c=CL[focus];goal.tx=c.x;goal.ty=c.y;goal.tz=c.z}
+  const k=1-Math.pow(.0009,dt);
+  cam.tx+=(goal.tx-cam.tx)*k;cam.ty+=(goal.ty-cam.ty)*k;cam.tz+=(goal.tz-cam.tz)*k;
+  const dTarget=goal.dist*(1+(1-ie)*2.2);cam.dist+=(dTarget-cam.dist)*Math.min(1,k*1.5);
+  hv=P(0,0,0);if(hv){hx=px;hy=py;hs=ps;hz=pz;dE=36*hs}
+  ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1;ctx.fillStyle='#030304';ctx.fillRect(0,0,W,H);
+  ctx.globalCompositeOperation='lighter';
+  hov=null;hd=14;
+  far();
+  /* nebula */
+  CL.forEach((c,i)=>{if(!P(c.x,c.y,c.z))return;const r=210*ps,g=ctx.createRadialGradient(px,py,0,px,py,r);const dim=focus<0||focus===i?1:.35;
+    g.addColorStop(0,'rgba('+(i%2?'120,140,255':'255,170,90')+','+.07*dim*ie+')');g.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=g;ctx.fillRect(px-r,py-r,r*2,r*2)});
+  /* edges */
+  ctx.lineWidth=.6;ctx.strokeStyle='rgba(255,236,210,'+(focus>=0?.28:.16)*ie+')';ctx.beginPath();
+  for(const [a,b] of E){if(focus>=0&&S[a].c!==focus)continue;if(!P(S[a].x,S[a].y,S[a].z))continue;const x1=px,y1=py;if(!P(S[b].x,S[b].y,S[b].z))continue;ctx.moveTo(x1,y1);ctx.lineTo(px,py)}
+  ctx.stroke();
+  stars(0);
+  /* comets */
+  for(const c of CO){c.a+=sim*c.sp;ctx.lineWidth=1.4;
+    let pv=null;for(let j=0;j<28;j++){const a=c.a-j*.012,x=Math.cos(a)*c.R,z=Math.sin(a)*c.R,y0=Math.sin(a+c.node)*c.R*Math.sin(c.inc);
+      if(!P(x,y0,z)){pv=null;continue}if(pv){ctx.strokeStyle='rgba(255,244,225,'+(1-j/28)*.8*ie+')';ctx.beginPath();ctx.moveTo(pv[0],pv[1]);ctx.lineTo(px,py);ctx.stroke()}else{ctx.fillStyle='rgba(255,255,255,'+ie+')';ctx.fillRect(px-1.5,py-1.5,3,3)}pv=[px,py]}}
+  /* black hole */
+  const R=34*hs;
+  if(hv){
+    const sn=Math.abs(Math.sin(cam.pitch));
+    ctx.save();ctx.translate(hx,hy);ctx.scale(1,.3+.7*sn);
+    const g=ctx.createRadialGradient(0,0,20*hs,0,0,170*hs);g.addColorStop(0,'rgba(255,170,80,'+.2*ie*gk+')');g.addColorStop(1,'rgba(255,120,40,0)');ctx.fillStyle=g;ctx.fillRect(-170*hs,-170*hs,340*hs,340*hs);ctx.restore();
+    jets();disk(0);
+    /* photon ring: approaching (left) side is brighter and bluer */
+    const rg=ctx.createLinearGradient(hx-R,0,hx+R,0);rg.addColorStop(0,'rgba(225,238,255,'+.95*ie+')');rg.addColorStop(.5,'rgba(255,200,130,'+.6*ie+')');rg.addColorStop(1,'rgba(255,140,60,'+.4*ie+')');
+    ctx.strokeStyle=rg;ctx.lineWidth=Math.max(1,3.2*hs);ctx.shadowColor='rgba(255,190,110,.85)';ctx.shadowBlur=20*hs*gk;ctx.beginPath();ctx.arc(hx,hy,R*1.045,0,6.283);ctx.stroke();ctx.shadowBlur=0;
+    ctx.lineWidth=Math.max(.6,hs);ctx.strokeStyle='rgba(255,236,210,'+.28*ie+')';ctx.beginPath();ctx.arc(hx,hy,R*1.13,0,6.283);ctx.stroke();
+    ctx.globalCompositeOperation='source-over';ctx.fillStyle='#000';ctx.beginPath();ctx.arc(hx,hy,R*.98,0,6.283);ctx.fill();
+    ctx.globalCompositeOperation='lighter';
+    disk(1)}
+if(hv){ctx.lineWidth=1.2;
+ if(APP.state==='listening'){ctx.strokeStyle='rgba(255,226,175,.6)';ctx.beginPath();for(let i=0;i<=120;i++){const t=i/120*6.283,r=(58+Math.sin(i*.5+T*8)*Math.sin(i*.19-T*3)*9*(.4+.6*Math.abs(Math.sin(T*2.3))))*hs;i?ctx.lineTo(hx+Math.cos(t)*r,hy+Math.sin(t)*r):ctx.moveTo(hx+r,hy)}ctx.stroke()}
+ if(APP.state==='executing'&&set.mo&&T-lp>.9){lp=T;pu.push(0)}
+ pu=pu.map(p=>p+dt).filter(p=>p<1.6);ctx.strokeStyle='#ffb85c';
+ for(const p of pu){ctx.globalAlpha=(1-p/1.6)*.5;ctx.beginPath();ctx.arc(hx,hy,(42+p*120)*hs,0,6.283);ctx.stroke()}
+ if(C.flash>0){ctx.strokeStyle='#fff1d6';ctx.globalAlpha=C.flash*.6;ctx.beginPath();ctx.arc(hx,hy,(44+(1-C.flash)*190)*hs,0,6.283);ctx.stroke()}
+ ctx.globalAlpha=1}
+  stars(1);
+  /* bloom, kept out of the shadow so it stays black */
+  bc[0].drawImage(cv,0,0,bl[0].width,bl[0].height);bc[1].drawImage(bl[0],0,0,bl[1].width,bl[1].height);
+  ctx.save();if(hv){ctx.beginPath();ctx.rect(0,0,W,H);ctx.arc(hx,hy,R*.97,0,6.283);ctx.clip('evenodd')}
+  ctx.globalCompositeOperation='lighter';ctx.globalAlpha=Math.min(1,.5*ie*gk);ctx.drawImage(bl[0],0,0,W,H);ctx.globalAlpha=Math.min(1,.6*ie*gk);ctx.drawImage(bl[1],0,0,W,H);ctx.restore();
+  /* labels */
+  ctx.globalCompositeOperation='source-over';labels=[];ctx.textAlign='center';
+  CL.forEach((c,i)=>{if(!P(c.x,c.y,c.z))return;const dim=focus<0||focus===i?1:.25;ctx.globalAlpha=dim*ie;
+    ctx.fillStyle='#f3ede2';ctx.font='500 13px Bricolage Grotesque,system-ui,sans-serif';ctx.fillText(c.n,px,py);
+    ctx.fillStyle='rgba(243,237,226,.45)';ctx.font='300 10px Bricolage Grotesque,system-ui,sans-serif';ctx.fillText(c.cnt+' ideas',px,py+14);
+    if(focus!==i)labels.push({i,x:px,y:py,w:Math.max(40,c.n.length*4.2)})});
+  ctx.globalAlpha=1;
+  /* hover tip */
+  if(hov&&!drag){const c=CL[hov.c];const A=c.a,B=c.b;tip.innerHTML=A[hov.k%A.length]+' '+B[(hov.k*7>>1)%B.length]+'<i>'+c.n+'</i>';tip.style.left=hov._x+14+'px';tip.style.top=hov._y+10+'px';tip.style.opacity=1}else tip.style.opacity=0;
+  cv.style.cursor=drag?'grabbing':labels.some(l=>Math.abs(mx-l.x)<l.w&&Math.abs(my-l.y)<22)?'pointer':'grab';
+}
+return{build,fit,frame}})();
+new ResizeObserver(fit).observe($('#main'));
+
+/* ============ assistant simulation ============ */
+const li=a=>a.map(s=>`<li class="${['','on','done'][s.s]}">${s.x}${s.s==2?`<time>${s.ts}</time>`:''}</li>`).join('');
+const mi=m=>{const i=S.msgs.indexOf(m);return`<span>${m.c==='u'?'You':'Flint'}</span>${m.th?'<div class="th"><i></i><i></i><i></i></div>':'<p class="bb">'+esc(m.t||'')+'</p>'}${m.code?`<pre>${esc(m.code)}</pre>`:''}${m.steps?`<div class="tool"><small>Tool execution preview, simulated</small><ul class="st">${li(m.steps)}</ul>${m.conf?`<div class="fl" style="margin-top:10px"><button class="btn p" data-a="ok" data-v="${i}">Approve (simulated)</button><button class="btn" data-a="no" data-v="${i}">Cancel</button></div>`:''}</div>`:''}`};
+function add(m){S.msgs.push(m);const b=$('#msgs');if(b){b.insertAdjacentHTML('beforeend',`<div class="m ${m.c}" data-i="${S.msgs.length-1}">${mi(m)}</div>`);$('#v-assistant').scrollTop=1e6}return m}
+function drawM(m){const e=$(`#msgs [data-i="${S.msgs.indexOf(m)}"]`);if(e)e.innerHTML=mi(m)}
+const arm=(m,cat,x)=>{m.run=()=>{if(S.busy)return toast(BUSY);S.busy=1;m.conf=0;drawM(m);const e=hist(cat,x,'Pending');setS('executing');
+ play(m.steps,()=>drawM(m),()=>{setS('completed');e.s='Done';S.busy=0;rh()})}};
+const SYS=()=>`You are Flint, a desktop AI assistant. The user's name is ${NAME}. Today is ${new Date().toLocaleString()}.
+You cannot execute anything on the computer yet: for requests to open apps, manage files, run commands or change settings, you describe the plan and the interface shows it as a preview that is not executed. Never claim that an action was really performed.
+Be warm, concise and direct (1 to 3 sentences unless the user asks for detail).
+Reply with ONE valid JSON object and nothing else, in this exact shape:
+{"reply": string, "action": null or {"category": "Application"|"Files"|"System"|"Development"|"Browser"|"Automation"|"Assistant", "title": string (max 6 words), "steps": string[] (2 to 6 short steps), "code": string (optional shell command)}}
+Use "action": null for normal conversation, questions and explanations.`;
+function parse(raw){raw=String(raw).replace(/<think>[\s\S]*?<\/think>/g,'').trim();let o;
+ try{o=JSON.parse(raw.replace(/^```(?:json)?\s*|\s*```$/g,''))}catch(e){o=null}
+ if(!o||typeof o!=='object')return{reply:raw||'(No response)',action:null};
+ const reply=typeof o.reply==='string'&&o.reply.trim()?o.reply.trim():'Done.';let a=o.action;
+ a=a&&Array.isArray(a.steps)&&a.steps.length?{category:String(a.category||'Assistant').slice(0,24),title:String(a.title||'Operation prepared').slice(0,60),steps:a.steps.slice(0,6).map(x=>String(x).slice(0,80)),code:typeof a.code==='string'&&a.code.trim()?a.code.trim().slice(0,400):undefined}:null;
+ return{reply,action:a}}
+async function ask(t){t=t.trim();if(!t)return;if(S.busy)return toast(BUSY);
+ if(S.att){t+=` (attached: ${S.att})`;S.att=0;drawAtt()}
+ $('#in').value='';add({c:'u',t});
+ if(!G.key){add({c:'k',t:'Groq is not connected yet. Open Settings and add your API key to enable replies.',err:1});toast('Groq API key missing');return prev()}
+ S.busy=1;const m=add({c:'k',th:1});setS('thinking');say('Thinking...');
+ const ctxm=S.msgs.filter(x=>x!==m&&!x.th&&!x.err&&!x.demo&&x.t).slice(-13,-1).map(x=>x.c==='u'?{role:'user',content:x.t}:{role:'assistant',content:JSON.stringify({reply:x.t,action:null})});
+ const ac=new AbortController(),to=setTimeout(()=>ac.abort(),30000);
+ try{
+  const r=parse(await groq([{role:'system',content:SYS()},...ctxm,{role:'user',content:t}],ac.signal)),a=r.action;
+  Object.assign(m,{th:0,t:r.reply,code:a&&a.code,steps:a?a.steps.map(x=>({x,s:0})):null});
+  say(r.reply);S.busy=0;
+  if(a){arm(m,a.category,a.title);if(set.ask){m.conf=1;setS('idle');say(r.reply+' Waiting for your approval in the assistant.')}else m.run()}
+  else setS('completed');
+  drawM(m);prev()
+ }catch(e){Object.assign(m,{th:0,t:gerr(e),err:1,steps:null,code:null});S.busy=0;setS('idle');say(m.t);drawM(m);prev()}
+ finally{clearTimeout(to)}}
+const seed={c:'k',demo:1,t:"I'll prepare that operation.",conf:1,steps:['Locate Spotify','Launch application','Identify playlist','Prepare playback'].map(x=>({x,s:0}))};arm(seed,'Application','Launch requested: Spotify');
+S.msgs.push({c:'u',demo:1,t:'Open Spotify and play my favorite playlist.'},seed);
+
+/* ============ views ============ */
+const NAV=[['overview','Overview'],['assistant','Assistant'],['control','Computer Control'],['apps','Applications'],['auto','Automation'],['files','File Manager'],['monitor','System Monitor'],['history','Activity'],['settings','Settings']];
+const IC={overview:'M12 3a9 9 0 100 18 9 9 0 000-18zM12 8.5a3.5 3.5 0 100 7 3.5 3.5 0 000-7z',assistant:'M4 5h16v11H10l-5 4v-4H4z',control:'M3 5h18v11H3zM8 20h8M12 16v4',apps:'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z',auto:'M4 12h4l3-7 3 14 3-7h3',files:'M3 6h7l2 2h9v11H3z',monitor:'M5 20v-7M12 20V5M19 20v-10',history:'M12 7v5l3 2M4.5 9A8 8 0 114 12M4 4v5h5',settings:'M4 7h10M18 7h2M4 17h2M10 17h10M14 4v6M8 14v6'};
+const CATS=[['Open application',['Open Spotify','Open VS Code']],['Close application',['Close Chrome','Close Discord']],['Manage windows',['Snap VS Code to the left half','Minimize all windows']],['Keyboard input',['Type my email signature','Press Ctrl+S in VS Code']],['Mouse interaction',['Click the Save button','Scroll down in Chrome']],['Terminal command',['Run npm run dev in the terminal','Show disk usage in the terminal']],['Manage files',['Organize my Downloads folder','Rename screenshots by date']],['Browser automation',['Open my dashboard in Chrome','Fill in the login form']],['System settings',['Switch to dark theme','Lower display brightness']]];
+const AU=[['Clean temporary files','Remove cache and temp files older than 7 days.','Active','2 hours ago',['Scan temp folders','Filter older than 7 days','Delete files']],['Organize Downloads','Sort new downloads into folders by type.','Active','Yesterday',['Scan Downloads','Group by type','Move files']],['Launch development environment','Open VS Code, a terminal and the project server.','Paused','3 days ago',['Open VS Code','Open terminal','Start dev server']],['Open daily applications','Start Chrome, Discord and Spotify at 9:00.','Scheduled','Today, 9:00',['Open Chrome','Open Discord','Open Spotify']],['Monitor system resources','Warn me when CPU stays above 90%.','Active','Running now',['Read CPU','Compare threshold','Notify me']]].map(([n,d,s,l,w])=>({n,d,s,l,w}));
+const LIB=['Open application','Wait 2 seconds','Run terminal command','Take screenshot','Send notification'];S.wf=[...AU[0].w];
+const FL=[['invoice-nov.pdf','Documents','240 KB'],['screenshot-0412.png','Images','1.8 MB'],['setup-node.exe','Installers','28 MB'],['notes.txt','Documents','4 KB'],['wallpaper.jpg','Images','3.2 MB'],['backup.zip','Archives','412 MB'],['report-q3.docx','Documents','96 KB'],['icons.zip','Archives','8.4 MB']];
+const MT=[{n:'CPU',v:24,r:[6,55],f:v=>Math.round(v)+'%'},{n:'Memory',v:51,r:[46,58],f:v=>(v*.32).toFixed(1)+' of 32 GB'},{n:'GPU',v:12,r:[3,30],f:v=>Math.round(v)+'%'},{n:'Storage',v:62,r:[62,62],f:v=>Math.round(v*9.31)+' of 931 GB'},{n:'Network',v:14,r:[2,40],f:v=>(v*.9).toFixed(1)+' Mb/s'}];
+MT.forEach(m=>m.h=Array(40).fill(m.v));
+const PR=[['chrome.exe',9.2,'1.4 GB'],['Code.exe',6.1,'820 MB'],['discord.exe',2.3,'410 MB'],['flint-core',1.2,'96 MB'],['spotify.exe',.9,'310 MB'],['explorer.exe',.5,'120 MB']];
+const TG=[['rot','Auto-rotate the core','Slowly orbit the camera while Flint is idle.'],['mo','Animations','Turn off to slow the core and skip pulses.'],['dense','Dense particles','More particles in the accretion disk. Uses more GPU.'],['ask','Ask before acting','Show an approval card before simulated actions run.'],['sug','Command suggestions','Show example commands under the input.']];
+const head=(t,s,b)=>`<h2>${t}</h2><p class="sub">${s} <span class="sim">${b}</span></p>`;
+const agrid=()=>S.apps.filter(a=>a.n.toLowerCase().includes(S.q.toLowerCase())).map(a=>`<div class="pn ap"><div class="ic">${a.n[0]}</div><div style="flex:1"><div>${a.n}</div><small><i class="dot" style="background:${a.r?'var(--ok)':'var(--dim)'};${a.r?'':'animation:none'}"></i>${a.r?'Running':'Not running'}</small></div><button class="btn" data-a="open" data-v="${a.n}">${a.r?'Close':'Open'}</button></div>`).join('')||'<small>No applications match your search.</small>';
+const spark=h=>`<svg class="sk" viewBox="0 0 100 30" preserveAspectRatio="none"><polyline points="${h.map((v,i)=>(i*100/39).toFixed(1)+','+(29-v*.28).toFixed(1)).join(' ')}"/></svg>`;
+const groqPanel=()=>{let L=G.list.length?G.list:GM_DEF;if(!L.includes(G.model))L=[G.model,...L];
+ return`<div class="pn gr"><h3>Groq AI</h3><div class="row"><div>Connection<small id="gs" class="gs ${gst.k}">${esc(gst.t)}</small></div><button class="btn" data-a="gtest">Test connection</button></div><div class="row"><div>API key<small>${G.key?'Key saved (ends in '+esc(G.key.slice(-4))+'). Paste a new one to replace it.':'Create a key at console.groq.com/keys.'} Stored only in this browser.</small><div class="fl" style="margin-top:10px;flex-wrap:nowrap"><input class="sb" id="gk" type="password" placeholder="gsk_..." autocomplete="off" spellcheck="false" aria-label="Groq API key"><button class="btn p" data-a="gsv">Save</button></div></div></div><div class="row"><div>Model<small>Test the connection to load the models your key can use.</small><div style="margin-top:10px"><select class="sb" id="gm" aria-label="Groq model">${L.map(id=>`<option value="${esc(id)}"${id===G.model?' selected':''}>${esc(id)}</option>`).join('')}</select></div></div></div>${G.key?'<div class="row"><div>Remove key<small>Deletes the saved key from this browser.</small></div><button class="btn" data-a="gdel">Remove</button></div>':''}</div>`};
+const V={
+overview:()=>`<div id="cl" class="pe">${C.cl()}</div><div id="zm" class="pe"><button class="ib" data-a="zm" data-v="out" aria-label="Zoom out"><svg viewBox="0 0 24 24"><path d="M6 12h12"/></svg></button><button class="ib" data-a="zm" data-v="in" aria-label="Zoom in"><svg viewBox="0 0 24 24"><path d="M6 12h12M12 6v12"/></svg></button><button class="ib" data-a="zm" data-v="rs" aria-label="Reset view"><svg viewBox="0 0 24 24"><path d="M4.5 9A8 8 0 114 12M4 4v5h5"/></svg></button><button class="ib" data-a="zm" data-v="ps" aria-label="Pause motion"><svg viewBox="0 0 24 24"><path d="M9 6v12M15 6v12"/></svg></button></div><div id="sim" class="pe">${Object.keys(ST).map(s=>`<button data-a="st" data-v="${s}" class="${s===S.state?'on':''}">${ST[s][2]}</button>`).join('')}</div>`,
+assistant:()=>head('AI Assistant','A conversation with Flint.','Frontend simulation: no operation is executed')+`<div id="msgs" style="max-width:760px">${S.msgs.map((m,i)=>`<div class="m ${m.c}" data-i="${i}">${mi(m)}</div>`).join('')}</div>`,
+control:()=>head('Computer Control','How Flint will see and act on your desktop.','Prototype: nothing is executed')+`<div class="two"><div class="pn"><h3>Desktop overview</h3><div class="scr"><i class="cur"></i>Live preview arrives with the desktop runtime</div>${[['Active application','VS Code'],['Window title','flint.html, Visual Studio Code'],['Resolution','2560 x 1440 (simulated)'],['Interaction','Read-only']].map(([a,b])=>`<div class="row"><span class="d">${a}</span><span class="r">${b}</span></div>`).join('')}</div><div class="pn"><h3>Execution panel</h3><ul class="st" id="ex">${li(S.ex)}</ul><button class="btn p" data-a="sim" style="margin-top:12px">Run sample sequence</button></div></div><div class="pn" style="margin-top:14px"><h3>Available actions</h3><div class="fl">${CATS.map((c,i)=>`<button class="chip ${i==S.cat?'on':''}" data-a="cat" data-v="${i}">${c[0]}</button>`).join('')}</div><div class="fl" style="margin-top:14px">${CATS[S.cat][1].map(x=>`<button class="btn" data-a="run" data-v="${x}">${x}</button>`).join('')}</div><small style="margin-top:8px">Select an example to simulate it through the command bar.</small></div>`,
+apps:()=>head('Applications','Installed applications Flint can see.','Placeholders')+`<input class="sb" id="q" placeholder="Search applications" value="${esc(S.q)}" aria-label="Search applications"><div class="g3" id="ag">${agrid()}</div><div class="pn" style="margin-top:14px"><h3>Recently used</h3><div class="fl">${S.recent.map(n=>`<span class="chip">${n}</span>`).join('')}</div></div>`,
+auto:()=>head('Automation','Workflows Flint will run for you.','Runs are simulated')+`<div class="pn">${AU.map((a,i)=>`<div class="row"><div><div>${a.n}</div><small>${a.d}</small></div><small style="text-align:right;min-width:96px">${a.s}<br>${a.l}</small><button class="btn p" data-a="auto" data-v="${i}">Run</button><button class="btn" data-a="edit" data-v="${i}">Edit</button></div>`).join('')}</div><div class="pn" style="margin-top:14px"><h3>Workflow builder: ${AU[S.wi].n}</h3><div class="fl">${S.wf.map((x,i)=>`<span class="chip" style="color:var(--ink)">${x}<button data-a="del" data-v="${i}" aria-label="Remove step">&times;</button></span><span class="ar">&rarr;</span>`).join('')}<button class="btn" data-a="add">+ Add step</button></div><button class="btn p" data-a="wf" style="margin-top:14px">Run workflow</button></div>`,
+files:()=>{const g=S.org?[...new Set(FL.map(f=>f[1]))]:[''];return head('File Manager','Downloads, '+FL.length+' items.','Files are not touched')+`<button class="btn p" data-a="org" style="margin-bottom:14px">${S.org?'Undo organize':'Organize by type'}</button><div class="pn">${g.map(t=>(t?`<h3 style="margin-top:6px">${t}</h3>`:'')+FL.filter(f=>!t||f[1]===t).map(f=>`<div class="row"><span class="ic" style="width:30px;height:30px;font-size:10px">${f[0].split('.').pop()}</span><div>${f[0]}</div><small>${f[1]}</small><small style="min-width:60px;text-align:right">${f[2]}</small></div>`).join('')).join('')}</div>`},
+monitor:()=>head('System Monitor','Live values from Flint.','Simulated data')+`<div class="g3">${MT.map(m=>`<div class="pn"><h3>${m.n}</h3><div style="font-size:24px;font-weight:300">${m.f(m.v)}</div>${spark(m.h)}</div>`).join('')}</div><div class="pn" style="margin-top:14px"><h3>Running processes</h3>${PR.map(p=>`<div class="row"><div>${p[0]}</div><small style="min-width:56px;text-align:right">${(p[1]*(.85+Math.random()*.3)).toFixed(1)}%</small><small style="min-width:70px;text-align:right">${p[2]}</small></div>`).join('')}</div>`,
+history:()=>head('Activity History','Everything Flint has prepared or simulated.','Simulated log')+`<div class="pn"><div class="tl">${S.hist.map(e=>`<div class="e ${e.s==='Done'?'':'p'}"><div>${esc(e.x)}</div><small>${e.t}, ${e.c}, ${e.s}</small></div>`).join('')}</div></div>`,
+settings:()=>{const t=k=>{const[,n,d]=TG.find(x=>x[0]===k);return`<div class="row"><div>${n}<small>${d}</small></div><button class="tg ${set[k]?'on':''}" data-a="tg" data-v="${k}" role="switch" aria-checked="${!!set[k]}" aria-label="${n}"></button></div>`};
+ return head('Settings','Saved in this browser only.','Prototype')+`<div class="stg">${groqPanel()}<div class="pn"><h3>Core</h3><div class="row"><div>Core intensity<small>Brightness of the central core.</small></div><input type="range" id="gl" min=".4" max="1.5" step=".05" value="${set.gl}" aria-label="Core intensity"></div>${['rot','mo','dense'].map(t).join('')}</div><div class="pn"><h3>Assistant</h3>${['ask','sug'].map(t).join('')}</div><div class="pn"><h3>Data</h3><div class="row"><div>Reset to defaults</div><button class="btn" data-a="reset">Reset</button></div></div></div>`}
+};
+const R=id=>{$('#v-'+id).innerHTML=V[id]()};
+function go(id){S.view=id;$$('.v').forEach(v=>v.classList.toggle('on',v.id==='v-'+id));$$('.nv').forEach(b=>b.classList.toggle('on',b.dataset.v===id));$('#main').classList.toggle('bg',id!=='overview');R(id);if(id==='assistant')$('#v-assistant').scrollTop=1e6}
+setInterval(()=>{MT.forEach(m=>{m.v=Math.max(m.r[0],Math.min(m.r[1],m.v+(Math.random()-.5)*(m.r[1]-m.r[0])*.3));m.h.push(m.v);m.h.shift()});if(S.view==='monitor')R('monitor')},1500);
+
+/* ============ actions ============ */
+const drawAtt=()=>{const e=$('#at');e.hidden=!S.att;e.innerHTML=S.att?esc(S.att)+'<button type="button" data-a="datt" aria-label="Remove attachment">&times;</button>':''};
+const apply=()=>{$('#app').classList.toggle('min',!!set.min);$('#sg').style.display=set.sug?'flex':'none'};
+const A={go,map:v=>C.focus(+v),zm:v=>C.zm(v),
+ st:v=>{setS(v);if(v!=='idle'&&v!=='completed'){clearTimeout(S.tm);S.tm=setTimeout(()=>setS('idle'),6000)}},
+ min:()=>{set.min=set.min?0:1;apply();save()},
+ w:v=>{if(v!=='max')return toast('Window controls become real in the desktop app');try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>toast('Fullscreen is blocked in this view'))}catch(e){toast('Fullscreen is blocked in this view')}},
+ run:v=>ask(v),att:()=>$('#fi').click(),datt:()=>{S.att=0;drawAtt()},
+ mic:()=>{const b=$('#mic');if(S.mic){clearTimeout(S.mt);S.mic=0;b.classList.remove('on');$('#in').placeholder=PH;return setS('idle')}
+  if(S.busy)return toast(BUSY);S.mic=1;b.classList.add('on');setS('listening');$('#in').placeholder='Listening (simulated voice)...';
+  S.mt=setTimeout(()=>{S.mic=0;b.classList.remove('on');$('#in').placeholder=PH;ask('Launch my development environment')},2600)},
+ ok:i=>S.msgs[i].run(),no:i=>{const m=S.msgs[i];m.conf=0;m.steps=null;m.code=null;m.t='Cancelled. Nothing was run.';drawM(m);hist('Assistant','Cancelled: '+m.t,'Cancelled')},
+ cat:i=>{S.cat=+i;R('control')},
+ sim:()=>{if(S.busy)return toast(BUSY);S.busy=1;S.ex.forEach(s=>s.s=0);const e=hist('Control','Sample sequence simulated','Pending');setS('executing');
+  play(S.ex,()=>{const x=$('#ex');x&&(x.innerHTML=li(S.ex))},()=>{setS('completed');e.s='Done';S.busy=0;rh()})},
+ open:n=>{if(S.busy)return toast(BUSY);const a=S.apps.find(x=>x.n===n);a.r=a.r?0:1;if(a.r)S.recent=[n,...S.recent.filter(x=>x!==n)].slice(0,4);
+  R('apps');job('Application',(a.r?'Launch':'Close')+' simulated: '+n,900)},
+ auto:i=>{if(S.busy)return toast(BUSY);AU[i].l='Just now';R('auto');job('Automation','Run simulated: '+AU[i].n,2600)},
+ edit:i=>{S.wi=+i;S.wf=[...AU[i].w];R('auto')},
+ add:()=>{S.wf.push(LIB[S.wf.length%LIB.length]);R('auto')},del:i=>{S.wf.splice(+i,1);R('auto')},
+ wf:()=>job('Automation','Workflow simulated: '+AU[S.wi].n,Math.max(1200,S.wf.length*700)),
+ org:()=>job('Files',(S.org?'Undo organize':'Organize Downloads by type')+' simulated',1800,()=>{S.org=!S.org;R('files')}),
+ tg:k=>{set[k]=set[k]?0:1;save();if(k==='dense')build();apply();R('settings')},
+ gsv:()=>{const v=$('#gk').value.trim();if(!v)return toast('Paste your Groq API key first');if(!/^gsk_\S{10,}$/.test(v))return toast('That does not look like a Groq key (it starts with gsk_)');
+  G.key=v;G.list=[];gStore();mdl();gstat('Key saved, testing...','');R('settings');gtest()},
+ gtest:()=>gtest(),
+ gdel:()=>{G.key='';G.list=[];gStore();mdl();gstat('Not connected','');R('settings');toast('API key removed')},
+ reset:()=>{set={...DEF};save();build();apply();R('settings')}};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&A[b.dataset.a])A[b.dataset.a](b.dataset.v)});
+document.addEventListener('change',e=>{if(e.target.id==='gm'){G.model=e.target.value;gStore();mdl()}});
+document.addEventListener('input',e=>{if(e.target.id==='q'){S.q=e.target.value;$('#ag').innerHTML=agrid()}else if(e.target.id==='gl'){set.gl=+e.target.value;save()}});
+$('#cb').onsubmit=e=>{e.preventDefault();ask($('#in').value)};
+$('#fi').onchange=e=>{const f=e.target.files[0];S.att=f?f.name:0;drawAtt();e.target.value=''};
+addEventListener('keydown',e=>{const k=e.key,mod=e.ctrlKey||e.metaKey;
+ if(mod&&k==='k'){e.preventDefault();$('#in').focus()}
+ else if(mod&&e.shiftKey&&k.toLowerCase()==='k'){e.preventDefault();nvOpen(1);nav.dataset.pin=1;setTimeout(()=>($('#nvl .nv.on')||$('#nvl .nv')).focus(),140)}
+ else if(e.altKey&&/^Digit[1-9]$/.test(e.code)){e.preventDefault();go(NAV[+e.code.slice(5)-1][0])}
+ else if(k==='Enter'&&e.target.id==='gk'){e.preventDefault();A.gsv()}
+ else if(k==='Escape'){$('#in').blur();if(S.mic)A.mic();closeAll()}});
+
+/* ============ floating shell ============ */
+const nav=$('#nav'),cmd=$('#cmd'),np=$('.np'),LB={idle:'Ready',listening:'Listening...',thinking:'Thinking...',executing:'Preparing operation...',completed:'Completed.'};let ht;
+const nvOpen=o=>{nav.classList.toggle('open',!!o);np.setAttribute('aria-expanded',!!o);if(!o)delete nav.dataset.pin};
+np.onclick=()=>{if(!nav.classList.contains('open')){nvOpen(1);nav.dataset.pin=1}else if(nav.dataset.pin)nvOpen(0);else nav.dataset.pin=1};
+nav.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse'){clearTimeout(ht);ht=setTimeout(()=>nvOpen(1),150)}});
+nav.addEventListener('pointerleave',()=>{clearTimeout(ht);if(!nav.dataset.pin)ht=setTimeout(()=>nvOpen(0),400)});
+$('#nvl').addEventListener('click',e=>{if(e.target.closest('.nv'))nvOpen(0)});
+const closeAll=()=>{nvOpen(0);if(S.state==='idle')cmd.classList.remove('open')};
+cmd.addEventListener('focusin',()=>{cmd.classList.add('open');prev()});
+document.addEventListener('pointerdown',e=>{if(!nav.contains(e.target))nvOpen(0);if(!cmd.contains(e.target))cmd.classList.remove('open')});
+function prev(){const p=$('#cpv');if(!p)return;p.innerHTML=S.msgs.slice(-2).map(x=>`<div class="pm ${x.c}">${x.th?'<span class="th"><i></i><i></i><i></i></span>':esc((x.t||'').slice(0,120))}</div>`).join('');
+ $('#crc').innerHTML=S.hist.slice(0,3).map(h=>`<span><b>${esc(h.c)}</b>${esc(h.x.slice(0,64))}</span>`).join('')}
+function isl(s){cmd.classList.toggle('live',s!=='idle');$('#cst').textContent=LB[s];clearTimeout(isl.t);
+ if(s==='executing')isl.t=setTimeout(()=>S.state==='executing'&&($('#cst').textContent='Executing...'),1100);
+ prev()}
+setInterval(()=>{if(cmd.classList.contains('open')||cmd.classList.contains('live'))prev()},700);
+
+/* ============ init ============ */
+$('#nvl').innerHTML=NAV.map(([id,n],i)=>`<button class="nv" data-a="go" data-v="${id}" title="${n} (Alt+${i+1})"><svg viewBox="0 0 24 24"><path d="${IC[id]}"/></svg><span>${n}</span><em>Alt ${i+1}</em></button>`).join('<div class="sx"></div>');
+NAV.forEach(([id])=>{const s=document.createElement('section');s.className='v';s.id='v-'+id;$('#main').append(s)});
+$('#sg').innerHTML=['Open Spotify and play my favorite playlist','Organize my Downloads folder','Show system status'].map(s=>`<button type="button" data-a="run" data-v="${s}">${s}</button>`).join('');
+$('#kb').textContent=(MAC?'Cmd':'Ctrl')+' K';
+mdl();build();fit();apply();go('overview');setS('idle');requestAnimationFrame(frame);
+</script>
+</body></html>

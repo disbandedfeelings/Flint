@@ -1,0 +1,13 @@
+import { contextBridge, ipcRenderer } from 'electron';
+import type { AgentEvent, FlintAPI, PermissionMode } from '../shared/types';
+
+const invoke = (channel: string, ...args: unknown[]) => ipcRenderer.invoke(channel, ...args);
+const api: FlintAPI = {
+  getConfig: () => invoke('config:get'), setApiKey: (key) => invoke('config:key:set', key), removeApiKey: () => invoke('config:key:remove'), getKeyStatus: () => invoke('config:key:status'), testKey: () => invoke('groq:test'), listModels: () => invoke('groq:models'), getModels: () => invoke('groq:models'), setModel: (model) => invoke('config:model:set', model), setPermissionMode: (mode: PermissionMode) => invoke('config:permission:set', mode), confirmFullTrust: () => invoke('config:full-trust:confirm'), setAutoLaunch: (enabled) => invoke('config:auto-launch:set', enabled),
+  runAgent: (prompt, conversationId) => invoke('agent:run', prompt, conversationId), stopRun: () => invoke('agent:stop'), approve: (runId, approved) => invoke('agent:approve', runId, approved),
+  onAgentEvent: (callback) => { const listener = (_: Electron.IpcRendererEvent, event: AgentEvent) => callback(event); ipcRenderer.on('agent:event', listener); return () => ipcRenderer.removeListener('agent:event', listener); },
+  getSystemInfo: () => invoke('system:info'), listProcesses: () => invoke('system:processes'), listApplications: () => invoke('apps:list'), launchApp: (name, action) => invoke('apps:launch', name, action), killProcess: (pid) => invoke('system:kill', pid),
+  listDir: (path) => invoke('files:list', path), pickFolder: () => invoke('files:pick-folder'), organizePreview: (path) => invoke('files:organize:preview', path), organizeApply: (path) => invoke('files:organize:apply', path), undoOrganization: (id) => invoke('files:organize:undo', id), getLatestUndo: () => invoke('files:undo:latest'), getAuditLog: (query) => invoke('audit:list', query),
+  getWorkflows: () => invoke('workflows:list'), getChats: () => invoke('chats:list'), deleteChat: (id) => invoke('chats:delete', id), saveChatMessage: (id, role, content) => invoke('chats:save-message', id, role, content), saveWorkflow: (workflow) => invoke('workflows:save', workflow), deleteWorkflow: (id) => invoke('workflows:delete', id), runWorkflow: (id) => invoke('workflows:run', id), takeScreenshot: () => invoke('desktop:screenshot'), recordAndTranscribe: (audio) => invoke('voice:record-transcribe', audio), setWindowState: (state) => invoke('window:state', state), onKillHotkey: (callback) => { const listener = () => callback(); ipcRenderer.on('kill-hotkey', listener); return () => ipcRenderer.removeListener('kill-hotkey', listener); }
+};
+contextBridge.exposeInMainWorld('flint', api);
