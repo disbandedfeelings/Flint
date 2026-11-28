@@ -158,6 +158,17 @@ export class NotesStore {
     } catch { return null; }
   }
 
+  /** Open (or create) today's daily note, named YYYY-MM-DD.md. */
+  async today(): Promise<NoteContent> {
+    const name = new Date().toISOString().slice(0, 10) + '.md';
+    try { return await this.read(name); } catch { }
+    const heading = name.replace(/\.md$/i, '');
+    await this.write(name, `# ${heading}
+
+`);
+    return this.read(name);
+  }
+
   async rename(from: string, to: unknown): Promise<void> {
     const src = this.resolve(from);
     const dst = this.resolve(to);
