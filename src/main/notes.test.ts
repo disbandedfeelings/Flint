@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { extractTags, NotesStore } from './notes';
+import { extractLinks, extractTags, NotesStore } from './notes';
 
 async function tmpVault() {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'flint-notes-'));
@@ -64,4 +64,31 @@ test('oversized content is rejected', async () => {
 test('delete validates the name before touching the shell', async () => {
   const { store } = await tmpVault();
   await assert.rejects(() => store.remove('../x.md'), /Invalid note name/);
+});
+
+test('extractLinks parses wikilinks with aliases and ignores plain brackets', () => {
+  assert.deepEqual(extractLinks('See [[Other Note]] and [[Alias|display]] plus [not a link]'), ['Other Note', 'Alias']);
+  assert.deepEqual(extractLinks('no links'), []);
+});
+
+test('search matches note names and content with snippets', async () => {
+  const { store } = await tmpVault();
+  await store.write('alpha.md', '# Alpha\nThe quick brown fox.');
+  await store.write('beta.md', '# Beta\nNothing relevant.');
+  const byName = await store.search('alpha');
+  assert.equal(byName[0].name, 'alpha.md');
+  const byContent = await store.search('brown fox');
+  assert.equal(byContent[0].name, 'alpha.md');
+  assert.ok(byContent[0].snippet.includes('brown fox'));
+  await assert.rejects(() => store.search('  '), /required/);
+});
+
+test('backlinks finds notes linking to a target', async () => {
+  const { store } = await tmpVault();
+  await store.write('index.md', '# Index\nLinks to [[Target Note]] here.');
+  await store.write('other.md', '# Other\nMentions target note in prose only.');
+  await store.write('Target Note.md', '# Target');
+  const links = await store.backlinks('Target Note');
+  assert.deepEqual(links, ['index.md']);
+  assert.deepEqual(await store.backlinks(''), []);
 });
