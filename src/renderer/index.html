@@ -406,7 +406,7 @@ setInterval(()=>{if(cmd.classList.contains('open')||cmd.classList.contains('live
 /* ============ init ============ */
 $('#nvl').innerHTML=NAV.map(([id,n],i)=>`<button class="nv" data-a="go" data-v="${id}" title="${n} (Alt+${i+1})"><svg viewBox="0 0 24 24"><path d="${IC[id]}"/></svg><span>${n}</span><em>Alt ${i+1}</em></button>`).join('<div class="sx"></div>');
 NAV.forEach(([id])=>{const s=document.createElement('section');s.className='v';s.id='v-'+id;$('#main').append(s)});
-const SG={assistant:['Summarize what I can do here','Check my system status','Organize my Downloads folder'],notes:['Create a note about today's goals','Search my notes for ideas','Open my daily note'],files:['Organize my Downloads folder','Show what is in my Downloads'],monitor:['Show system status','What is using the most CPU'],auto:['Run my first workflow','Create a workflow that opens my apps'],default:['Ask Flint anything','Show system status','Organize my Downloads folder']};
+const SG={assistant:['Summarize what I can do here','Check my system status','Organize my Downloads folder'],notes:["Create a note about today's goals",'Search my notes for ideas','Open my daily note'],files:['Organize my Downloads folder','Show what is in my Downloads'],monitor:['Show system status','What is using the most CPU'],auto:['Run my first workflow','Create a workflow that opens my apps'],default:['Ask Flint anything','Show system status','Organize my Downloads folder']};
 function sgFor(){const key=SG[S.view]?S.view:'default';$('#sg').innerHTML=SG[key].map(s=>`<button type="button" data-a="run" data-v="${s}">${s}</button>`).join('')}
 sgFor();
 $('#kb').textContent=(MAC?'Cmd':'Ctrl')+' K';
