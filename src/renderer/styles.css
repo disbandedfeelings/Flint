@@ -337,3 +337,14 @@ pre:hover .cpb,.cpb:focus-visible{opacity:1}
 /* brand mark on assistant messages */
 .m.k>span{display:inline-flex;align-items:center;gap:var(--s2)}
 .m.k>span:before{content:"";width:9px;height:9px;border-radius:50%;background:#000;box-shadow:0 0 0 1.5px rgba(255,205,140,.95),0 0 10px 1px rgba(255,150,60,.55);flex:none}
+
+/* notes editor and preview surfaces */
+.noteedit{width:100%;min-height:340px;background:rgba(0,0,0,.5);border:1px solid var(--ln);border-radius:var(--r-md);color:var(--ink);font:var(--fs-sm)/1.65 ui-monospace,SFMono-Regular,Consolas,monospace;padding:var(--s4);outline:0;resize:vertical;transition:border-color .2s,box-shadow .2s}
+.noteedit:focus{border-color:rgba(255,184,92,.45);box-shadow:0 0 0 3px rgba(255,184,92,.08)}
+.noteprev{background:rgba(0,0,0,.5);border:1px solid var(--ln);border-radius:var(--r-md);padding:var(--s4);min-height:340px;font-size:var(--fs-md);line-height:1.65}
+.noteprev h1,.noteprev h2,.noteprev h3,.noteprev h4{margin:var(--s4) 0 var(--s2);font-weight:600;line-height:1.25}
+.noteprev h1{font-size:var(--fs-xl)}.noteprev h2{font-size:var(--fs-lg)}.noteprev h3,.noteprev h4{font-size:var(--fs-md)}
+.noteprev p{margin:0 0 var(--s2)}
+.noteprev ul{margin:var(--s1) 0 var(--s2);padding-left:var(--s5)}
+.noteprev code{font:var(--fs-sm) ui-monospace,Consolas,monospace;background:rgba(255,255,255,.06);border:1px solid var(--ln);border-radius:var(--r-xs);padding:0 var(--s1)}
+.noteprev blockquote{border-left:2px solid rgba(255,184,92,.4);margin:var(--s2) 0;padding:var(--s1) 0 var(--s1) var(--s3);color:var(--dim)}
