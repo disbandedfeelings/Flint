@@ -292,3 +292,7 @@ h2{font-size:var(--fs-3xl)}
 .skel{position:relative;overflow:hidden;background:rgba(255,255,255,.05);border-radius:var(--r-xs);min-height:1em}
 .skel:after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 20%,rgba(255,255,255,.07) 50%,transparent 80%);animation:shim 1.4s infinite;transform:translateX(-100%)}
 @keyframes shim{to{transform:translateX(100%)}}
+
+/* wikilinks inside rendered notes */
+.nvlink{color:var(--am);text-decoration:none;border-bottom:1px dashed rgba(255,184,92,.4);transition:color .2s,border-color .2s}
+.nvlink:hover{color:#ffd9a2;border-bottom-color:rgba(255,217,162,.8)}
