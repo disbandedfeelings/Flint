@@ -1,0 +1,7 @@
+# Default owner for everything
+* @eunsoulja
+
+# Security-sensitive paths
+/src/main/security.ts @eunsoulja
+/src/shared/channels.ts @eunsoulja
+/src/preload/ @eunsoulja
