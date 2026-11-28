@@ -333,3 +333,7 @@ pre{position:relative}
 .cpb{position:absolute;top:var(--s2);right:var(--s2);padding:2px var(--s2);font-size:var(--fs-xs);color:var(--dim);background:rgba(255,255,255,.06);border:1px solid var(--ln);border-radius:var(--r-xs);opacity:0;transition:opacity .2s,background .2s,color .2s}
 pre:hover .cpb,.cpb:focus-visible{opacity:1}
 .cpb:hover{color:var(--ink);background:rgba(255,184,92,.14)}
+
+/* brand mark on assistant messages */
+.m.k>span{display:inline-flex;align-items:center;gap:var(--s2)}
+.m.k>span:before{content:"";width:9px;height:9px;border-radius:50%;background:#000;box-shadow:0 0 0 1.5px rgba(255,205,140,.95),0 0 10px 1px rgba(255,150,60,.55);flex:none}
