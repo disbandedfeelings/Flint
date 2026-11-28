@@ -7,7 +7,7 @@
   /* spacing scale (4px base) */
   --s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:20px;--s6:24px;--s8:32px;--s10:40px;--s12:48px;--s16:64px;
   /* radii */
-  --r-sm:10px;--r-md:14px;--r-lg:20px;--r-xl:28px;--r-pill:999px;
+  --r-xs:8px;--r-sm:12px;--r-md:18px;--r-lg:24px;--r-xl:34px;--r-pill:999px;
   /* type scale */
   --fs-xs:11px;--fs-sm:12.5px;--fs-md:14px;--fs-lg:17px;--fs-xl:22px;--fs-2xl:34px;
   /* motion */
