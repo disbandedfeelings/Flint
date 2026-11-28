@@ -190,7 +190,9 @@ svg.sk{filter:drop-shadow(0 0 6px rgba(255,184,92,.55))}
 .ib:hover{transform:scale(1.1)}
 .ib:active{transform:scale(.92)}
 .ib:disabled{opacity:.4;cursor:default;transform:none}
-.btn,.sb{border-radius:var(--r-pill)}.btn{padding:var(--s2) var(--s4)}.sb{height:46px;padding:0 var(--s5)}
+.btn,.sb{border-radius:var(--r-pill)}.btn{padding:var(--s2) var(--s4)}.sb{height:46px;padding:0 var(--s5);transition:border-color .2s,box-shadow .2s}
+.sb::placeholder{color:var(--faint)}
+.sb:focus{border-color:rgba(255,184,92,.45);box-shadow:0 0 0 3px rgba(255,184,92,.08)}
 .pn{border-radius:var(--r-xl);padding:var(--s6)}.pn h3{font-size:var(--fs-xs);letter-spacing:.09em;text-transform:uppercase;color:var(--faint);margin-bottom:var(--s3)}
 pre{border-radius:var(--r-md)}.tool{border-radius:var(--r-lg)}kbd{border-radius:var(--r-xs)}#tip{border-radius:var(--r-sm)}
 /* full-screen workspaces */
