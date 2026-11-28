@@ -92,3 +92,14 @@ test('backlinks finds notes linking to a target', async () => {
   assert.deepEqual(links, ['index.md']);
   assert.deepEqual(await store.backlinks(''), []);
 });
+
+test('today creates and reuses the daily note', async () => {
+  const { store } = await tmpVault();
+  const first = await store.today();
+  const expected = new Date().toISOString().slice(0, 10) + '.md';
+  assert.equal(first.name, expected);
+  assert.ok(first.content.startsWith('# ' + expected.replace(/\.md$/i, '')));
+  await store.write(expected, '# Edited');
+  const second = await store.today();
+  assert.equal(second.content, '# Edited');
+});
