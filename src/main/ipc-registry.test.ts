@@ -14,6 +14,7 @@ function productionRegistry() {
     data: {} as any,
     agent: () => null,
     scheduler: () => null,
+    notes: {} as any,
     win: () => null
   });
   return { registry, calls };
