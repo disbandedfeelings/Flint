@@ -353,3 +353,6 @@ pre:hover .cpb,.cpb:focus-visible{opacity:1}
 /* workflow builder steps */
 .wfstep{display:inline-flex;align-items:center;gap:var(--s2)}
 .wfstep b{font-weight:600;color:var(--am);font-size:var(--fs-xs)}
+
+.scr img{animation:imgin .5s var(--eas)}
+@keyframes imgin{from{opacity:0;transform:scale(.985)}to{opacity:1;transform:none}}
