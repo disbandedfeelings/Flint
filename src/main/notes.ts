@@ -163,9 +163,7 @@ export class NotesStore {
     const name = new Date().toISOString().slice(0, 10) + '.md';
     try { return await this.read(name); } catch { }
     const heading = name.replace(/\.md$/i, '');
-    await this.write(name, `# ${heading}
-
-`);
+    await this.write(name, '# ' + heading + '\n\n');
     return this.read(name);
   }
 
