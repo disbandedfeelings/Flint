@@ -155,7 +155,8 @@ svg.sk{filter:drop-shadow(0 0 6px rgba(255,184,92,.55))}
 #cl .chip small{display:inline;font-size:var(--fs-xs);opacity:.6;margin-left:var(--s1);padding:0 var(--s1);border-radius:var(--r-pill);background:rgba(255,255,255,.06)}
 #cl .chip:hover{color:var(--ink);border-color:rgba(255,184,92,.4)}
 #zm{border-radius:var(--r-sm);padding:3px;gap:2px;backdrop-filter:blur(18px);box-shadow:0 18px 40px -20px #000}
-#zm{position:absolute;right:26px;bottom:78px;display:flex;border:1px solid var(--ln);background:rgba(10,10,12,.55)}
+#zm{position:absolute;right:26px;bottom:78px;display:flex;border:1px solid var(--ln);background:rgba(10,10,12,.55);border-radius:var(--r-pill);padding:var(--s1);gap:var(--s1)}
+#zm .ib{width:34px;height:34px}
 #zm .ib.on{color:var(--am);background:rgba(255,184,92,.12)}
 #zm{transition:opacity .3s}
 @media(max-width:780px){#app,#app.min{--sw:56px}.lb,.hm,.tip,#zm{display:none}.two{grid-template-columns:1fr}.v{padding:var(--s5) var(--s4)}.hi{left:18px;bottom:18px}#cmd{padding:var(--s2) var(--s3) var(--s3)}}
