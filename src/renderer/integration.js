@@ -452,4 +452,11 @@
     if (S.view === 'control') screenshot().catch(() => { });
   }, 5000);
   window.__flintInternals = { monitor, apps, folder, activity, screenshot, go };
+
+  try {
+    if (!localStorage.getItem('flint.seen.v1')) {
+      setTimeout(() => toast('Welcome to Flint — press Ctrl+K to ask anything, or ? for shortcuts', 'ok'), 1400);
+      localStorage.setItem('flint.seen.v1', '1');
+    }
+  } catch (_) { }
 })();
