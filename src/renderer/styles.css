@@ -177,7 +177,8 @@ svg.sk{filter:drop-shadow(0 0 6px rgba(255,184,92,.55))}
 #nav.open #nvl{visibility:visible;opacity:1;transform:none;transition-delay:.1s,.1s,0s}
 .nv{display:flex;align-items:center;gap:var(--s3);width:100%;height:44px;padding:0 var(--s4);border-radius:var(--r-lg);font-size:var(--fs-md);color:var(--dim);transition:background .25s,color .25s,box-shadow .25s}
 .nv svg{width:17px;height:17px}
-.nv em{margin-left:auto;font-style:normal;font-size:var(--fs-xs);opacity:.4}
+.nv em{margin-left:auto;font-style:normal;font-size:var(--fs-xs);opacity:.4;transition:opacity .2s,color .2s}
+.nv.on em{opacity:.85;color:var(--am)}
 .nv:hover{background:rgba(255,255,255,.06);color:var(--ink)}
 .nv:active{transform:scale(.985)}
 .nv.on{background:rgba(255,184,92,.13);box-shadow:inset 0 0 0 1px rgba(255,184,92,.2);color:var(--ink)}.nv.on:before{display:none}
