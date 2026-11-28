@@ -10,7 +10,7 @@
 <div id="app">
 <main id="main"><canvas id="core" aria-label="Flint knowledge map: notes orbiting a black hole. Drag to rotate, scroll to zoom, click a label to fly in."></canvas><div id="amb"></div><div id="vig"></div><div id="grain"></div><div id="tip"></div></main>
 <nav id="nav" aria-label="Sections"><button class="np" aria-expanded="false" aria-controls="nvl"><i class="ko"></i><b>Flint</b><span class="bu">&bull;</span><span>System online</span><em id="sl">Idle</em></button><div id="nvl"></div></nav>
-<div id="cmd"><div id="toast" role="status"></div><div class="isl"><div class="cx"><div class="cxi"><div class="cs"><i class="ko"></i><span id="cst">Ready</span><span class="th"><i></i><i></i><i></i></span><span id="mdl" class="md"></span><span id="ftb" class="ftb" hidden>Full trust</span></div><div id="cpv"></div><span id="at" class="chip on" hidden></span><div id="sg"></div><div id="crc"></div></div></div>
+<div id="cmd"><div id="toast" role="status"></div><div class="isl"><div class="cx"><div class="cxi"><div class="cs"><i class="ko"></i><span id="cst">Ready</span><span class="th"><i></i><i></i><i></i></span><span id="vw" class="md" style="opacity:.55"></span><span id="mdl" class="md"></span><span id="ftb" class="ftb" hidden>Full trust</span></div><div id="cpv"></div><span id="at" class="chip on" hidden></span><div id="sg"></div><div id="crc"></div></div></div>
 <form id="cb"><i class="ko"></i><input id="in" autocomplete="off" spellcheck="false" placeholder="Ask Flint anything..." aria-label="Command">
 <button class="ib" type="button" data-a="stop" title="Stop and kill child processes (Ctrl+Alt+K)" aria-label="Stop">⏹</button>
 <button class="ib" type="button" data-a="att" title="Attach a file" aria-label="Attach"><svg viewBox="0 0 24 24"><path d="M20 11l-8 8a5 5 0 01-7-7l8-8a3.5 3.5 0 015 5l-8 8a2 2 0 01-3-3l7-7"/></svg></button>
@@ -399,7 +399,7 @@ cmd.addEventListener('focusin',()=>{cmd.classList.add('open');prev()});
 document.addEventListener('pointerdown',e=>{if(!nav.contains(e.target))nvOpen(0);if(!cmd.contains(e.target))cmd.classList.remove('open')});
 function prev(){const p=$('#cpv');if(!p)return;p.innerHTML=S.msgs.slice(-2).map(x=>`<div class="pm ${x.c}">${x.th?'<span class="th"><i></i><i></i><i></i></span>':esc((x.t||'').slice(0,120))}</div>`).join('');
  $('#crc').innerHTML=S.hist.slice(0,3).map(h=>`<span><b>${esc(h.c)}</b>${esc(h.x.slice(0,64))}</span>`).join('')}
-function isl(s){cmd.classList.toggle('live',s!=='idle');$('#cst').textContent=LB[s];clearTimeout(isl.t);
+function isl(s){cmd.classList.toggle('live',s!=='idle');$('#cst').textContent=LB[s];const vw=$('#vw');if(vw){const n=NAV.find(x=>x[0]===S.view);vw.textContent=n?n[1]:S.view}clearTimeout(isl.t);
  if(s==='executing')isl.t=setTimeout(()=>S.state==='executing'&&($('#cst').textContent='Executing...'),1100);
  prev()}
 setInterval(()=>{if(cmd.classList.contains('open')||cmd.classList.contains('live'))prev()},700);
