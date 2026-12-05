@@ -20,7 +20,7 @@
     "verify": "npm run build && npm run check:channels && npm test"
   },
   "dependencies": {
-    "systeminformation": "^5.27.11"
+    "systeminformation": "^5.33.31"
   },
   "devDependencies": {
     "@types/node": "^22.15.30",
